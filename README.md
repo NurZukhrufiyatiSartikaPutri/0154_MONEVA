@@ -1,0 +1,72 @@
+# 0154_MONEVA
+
+Aplikasi Android untuk **MONEVA (Money Evaluation & Virtual Account Manager) v1.0** — pengelola dan pemantau keuangan pribadi dari berbagai sumber uang (rekening bank, e-wallet, dan uang tunai). Repositori ini adalah sisi **mobile client** (Kotlin + Jetpack Compose MVVM) dari proyek Tugas Akhir mata kuliah Pemrograman Aplikasi Mobile, Program Studi Teknologi Informasi, Universitas Muhammadiyah Yogyakarta.
+
+- **Penulis:** Nur Zukhrufiyati Sartika Putri
+- **Dokumen acuan:** SRS MONEVA v0.6 (SRS-MONEVA-v0.6, 5 Desember 2026)
+- **Repositori backend:** `0154_API_MONEVA` (Express.js + PostgreSQL + Sequelize + JWT)
+
+> MONEVA hanyalah alat pencatat dan pemantau. Aplikasi tidak memindahkan, menerima, atau menyimpan uang sungguhan.
+
+## 1. Teknologi & Arsitektur
+
+| Komponen | Pilihan |
+|---|---|
+| Bahasa & UI | Kotlin, Jetpack Compose (Material Design 3) |
+| Arsitektur | MVVM (`Compose UI` → `ViewModel + StateFlow` → `Repository` → `Retrofit`) |
+| Navigasi | Navigation Compose (Bottom Navigation 5 menu) |
+| Jaringan | Retrofit 2 + OkHttp 4 + Gson |
+| Penyimpanan sesi | Preferences DataStore (JWT + info akun) |
+| Min / Compile SDK | API 26 (Android 8.0) / API 37 |
+
+Alur data mengikuti pola MVVM: `Compose Screen` → `ViewModel (StateFlow)` → `Repository` → `Retrofit + OkHttp` → `REST API (0154_API_MONEVA)` → `PostgreSQL`.
+
+```
+app/src/main/java/com/example/moneva/
+├── MainActivity.kt               # Entry point Compose & tema MONEVA
+├── MonevaApplication.kt          # Inisialisasi AppContainer
+├── core/
+│   ├── di/                       # Dependency injection manual (AppContainer)
+│   ├── network/                  # RetrofitClient, AuthInterceptor, UnauthorizedInterceptor (401), SessionEventBus, ApiErrorParser
+│   ├── session/                  # SessionManager berbasis Preferences DataStore
+│   └── util/                     # CurrencyFormatter (Rp1.500.000), DateFormatter (id-ID)
+├── data/
+│   ├── remote/                   # MonevaApiService + DTO
+│   └── repository/               # AuthRepository, DashboardRepository
+└── ui/
+    ├── theme/                    # Color, Type, Theme Material 3 MONEVA
+    ├── components/               # BottomNavBar, LoadingView, ErrorStateView, EmptyStateView, StatusBadge
+    ├── navigation/               # Routes, MonevaNavHost (global handler 401)
+    ├── splash/                   # SplashScreen & SplashViewModel
+    ├── auth/                     # LoginScreen, RegisterScreen & ViewModel
+    └── dashboard/                # DashboardScreen, DashboardViewModel, placeholder tab & profil
+```
+
+## 2. Cara Menjalankan
+
+Prasyarat: Android Studio, JDK 11+, emulator Android (API 26+), dan backend **`0154_API_MONEVA`** berjalan di port `3000`.
+
+1. Pastikan backend lokal sudah menyala (`npm run dev` di folder `backend`).
+2. Buka folder `mobile` di Android Studio, lalu tunggu Gradle sync selesai.
+3. Jalankan pada emulator Android. Pada build `debug`, aplikasi otomatis mengarah ke `http://10.0.2.2:3000/api/v1/` (alias `localhost` laptop dari emulator) dengan izin cleartext khusus build debug.
+4. Untuk build dan unit test lewat terminal:
+   ```powershell
+   .\gradlew.bat assembleDebug testDebugUnitTest
+   ```
+
+## 3. Riwayat Perancangan (Pertemuan 9–13)
+
+- **Pertemuan 9 (Jumat, 13 Nov 2026):** Penentuan topik, ruang lingkup, dan inisiasi konsep MONEVA.
+- **Pertemuan 10 (Jumat, 20 Nov 2026):** Penyusunan draft awal SRS v0.1 (22 Nov) dan revisi v0.2 penambahan fitur Target Tabungan (24 Nov).
+- **Pertemuan 11 (Jumat, 27 Nov 2026):** Revisi SRS v0.3 pemindahan diagram ke Appendix A & swimlane Aktor/Sistem/Database (27 Nov) serta v0.4 perapian Use Case Diagram.
+- **Pertemuan 12 (Jumat, 4 Des 2026):** Revisi SRS v0.5 diagram arsitektur & Use Case (4 Des) dan v0.6 analisis struktur basis data + Relational Analysis Table/RAT (5 Des).
+- **Pertemuan 13 (Jumat, 11 Des 2026 s.d. 17 Des):** Review dan finalisasi SRS v0.6, persiapan environment, dan inisialisasi awal Backend pada repositori `0154_API_MONEVA`.
+
+## 4. Progress Mingguan (Weekly Progress)
+
+Berikut adalah linimasa pengembangan aplikasi mobile MONEVA yang direkonstruksi secara riil berdasarkan riwayat git commit:
+
+### 📅 Pertemuan 14 (22 Desember 2026)
+
+- **Inisialisasi Proyek, Arsitektur MVVM & Jaringan** ( `2b3b2c4` ): Setup Gradle (`minSdk 26`, `BuildConfig.API_BASE_URL` ke `http://10.0.2.2:3000/api/v1/` pada build debug, cleartext khusus debug), tema Material 3 MONEVA, utilitas `CurrencyFormatter` (`Rp1.500.000`) dan `DateFormatter` Indonesia, `SessionManager` (Preferences DataStore), `AuthInterceptor`, `UnauthorizedInterceptor` (handler global `401` auto-logout), `SessionEventBus`, `ApiErrorParser`, komponen state global (`LoadingView`, `ErrorStateView`, `EmptyStateView`, `StatusBadge`), serta unit test `FormatterUnitTest`.
+- **Autentikasi, Splash, Dashboard & Navigasi Utama** ( `e11c741` ): Implementasi layar Splash (pengecekan sesi otomatis), Login dan Registrasi dengan validasi dekat input dan pesan error per kolom dari API, Dashboard terhubung ke `GET /api/v1/dashboard` (total saldo aktif, ringkasan bulan ini, aksi cepat, daftar sumber uang, peringatan anggaran, target tabungan berjalan, dan transaksi terbaru), Bottom Navigation 5 menu (Beranda, Transaksi, Anggaran, Laporan, Profil), dialog konfirmasi logout, dan listener global `401` auto-logout.
