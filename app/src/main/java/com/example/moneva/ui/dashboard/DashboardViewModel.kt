@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.moneva.core.network.ApiResult
+import com.example.moneva.core.network.DataRefreshBus
 import com.example.moneva.core.session.SessionManager
 import com.example.moneva.data.remote.dto.DashboardDto
 import com.example.moneva.data.repository.DashboardRepository
@@ -24,7 +25,8 @@ data class DashboardUiState(
 
 class DashboardViewModel(
     private val dashboardRepository: DashboardRepository,
-    private val sessionManager: SessionManager
+    private val sessionManager: SessionManager,
+    private val dataRefreshBus: DataRefreshBus
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DashboardUiState())
@@ -33,6 +35,9 @@ class DashboardViewModel(
     init {
         loadUserName()
         loadDashboard(initial = true)
+        viewModelScope.launch {
+            dataRefreshBus.events.collect { loadDashboard(initial = false) }
+        }
     }
 
     private fun loadUserName() {
@@ -78,11 +83,12 @@ class DashboardViewModel(
 
     class Factory(
         private val dashboardRepository: DashboardRepository,
-        private val sessionManager: SessionManager
+        private val sessionManager: SessionManager,
+        private val dataRefreshBus: DataRefreshBus
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return DashboardViewModel(dashboardRepository, sessionManager) as T
+            return DashboardViewModel(dashboardRepository, sessionManager, dataRefreshBus) as T
         }
     }
 }

@@ -11,10 +11,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.moneva.core.di.AppContainer
 import com.example.moneva.core.network.SessionEvent
 import com.example.moneva.ui.auth.LoginScreen
@@ -26,8 +28,17 @@ import com.example.moneva.ui.dashboard.BasicProfileScreen
 import com.example.moneva.ui.dashboard.DashboardScreen
 import com.example.moneva.ui.dashboard.DashboardViewModel
 import com.example.moneva.ui.dashboard.PlaceholderTabScreen
+import com.example.moneva.ui.sources.SourcesScreen
+import com.example.moneva.ui.sources.SourcesViewModel
 import com.example.moneva.ui.splash.SplashScreen
 import com.example.moneva.ui.splash.SplashViewModel
+import com.example.moneva.ui.transactions.TransactionFormScreen
+import com.example.moneva.ui.transactions.TransactionFormViewModel
+import com.example.moneva.ui.transactions.TransactionsTabScreen
+import com.example.moneva.ui.transactions.TransactionsViewModel
+import com.example.moneva.ui.transfers.TransferFormScreen
+import com.example.moneva.ui.transfers.TransferFormViewModel
+import com.example.moneva.ui.transfers.TransfersViewModel
 import kotlinx.coroutines.launch
 
 @Composable
@@ -52,9 +63,15 @@ fun MonevaNavHost(container: AppContainer) {
         }
     }
 
-    val showComingSoon: (String) -> Unit = { feature ->
-        coroutineScope.launch {
-            snackbarHostState.showSnackbar("Fitur $feature akan hadir pada tahap berikutnya.")
+    val showMessage: (String) -> Unit = { message ->
+        coroutineScope.launch { snackbarHostState.showSnackbar(message) }
+    }
+
+    val navigateTab: (String) -> Unit = { route ->
+        navController.navigate(route) {
+            popUpTo(Routes.BERANDA) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
         }
     }
 
@@ -64,13 +81,7 @@ fun MonevaNavHost(container: AppContainer) {
             if (showBottomBar) {
                 MonevaBottomNavBar(
                     currentRoute = currentRoute,
-                    onNavigate = { route ->
-                        navController.navigate(route) {
-                            popUpTo(Routes.BERANDA) { saveState = true }
-                            launchSingleTop = true
-                            restoreState = true
-                        }
-                    }
+                    onNavigate = navigateTab
                 )
             }
         }
@@ -123,9 +134,7 @@ fun MonevaNavHost(container: AppContainer) {
                 RegisterScreen(
                     viewModel = vm,
                     onRegisterSuccess = {
-                        coroutineScope.launch {
-                            snackbarHostState.showSnackbar("Registrasi berhasil, silakan masuk.")
-                        }
+                        showMessage("Registrasi berhasil, silakan masuk.")
                         navController.popBackStack()
                     },
                     onNavigateToLogin = {
@@ -138,24 +147,119 @@ fun MonevaNavHost(container: AppContainer) {
                 val vm: DashboardViewModel = viewModel(
                     factory = DashboardViewModel.Factory(
                         container.dashboardRepository,
-                        container.sessionManager
+                        container.sessionManager,
+                        container.dataRefreshBus
                     )
                 )
                 DashboardScreen(
                     viewModel = vm,
-                    onQuickAddTransaction = { showComingSoon("Tambah Transaksi") },
-                    onQuickTransfer = { showComingSoon("Transfer") },
-                    onOpenSources = { showComingSoon("Sumber Uang") },
-                    onOpenBudgets = { navController.navigate(Routes.ANGGARAN) },
-                    onOpenSavingsGoals = { showComingSoon("Target Tabungan") },
-                    onOpenTransactions = { navController.navigate(Routes.TRANSAKSI) }
+                    onQuickAddTransaction = { navController.navigate(Routes.transactionForm()) },
+                    onQuickTransfer = { navController.navigate(Routes.transferForm()) },
+                    onOpenSources = { navController.navigate(Routes.SOURCES) },
+                    onOpenBudgets = { navigateTab(Routes.ANGGARAN) },
+                    onOpenSavingsGoals = { showMessage("Fitur Target Tabungan akan ditambahkan pada Hari 8.") },
+                    onOpenTransactions = { navigateTab(Routes.TRANSAKSI) }
                 )
             }
 
             composable(Routes.TRANSAKSI) {
-                PlaceholderTabScreen(
-                    title = "Transaksi & Transfer",
-                    description = "Layar riwayat transaksi, pencarian, filter, dan transfer antar-sumber uang akan ditambahkan pada Hari 6."
+                val trxVm: TransactionsViewModel = viewModel(
+                    factory = TransactionsViewModel.Factory(
+                        container.transactionRepository,
+                        container.sourceRepository,
+                        container.categoryRepository,
+                        container.dataRefreshBus
+                    )
+                )
+                val trfVm: TransfersViewModel = viewModel(
+                    factory = TransfersViewModel.Factory(
+                        container.transferRepository,
+                        container.sourceRepository,
+                        container.dataRefreshBus
+                    )
+                )
+                TransactionsTabScreen(
+                    transactionsViewModel = trxVm,
+                    transfersViewModel = trfVm,
+                    onAddTransaction = { navController.navigate(Routes.transactionForm()) },
+                    onEditTransaction = { id -> navController.navigate(Routes.transactionForm(id)) },
+                    onAddTransfer = { navController.navigate(Routes.transferForm()) },
+                    onEditTransfer = { id -> navController.navigate(Routes.transferForm(id)) },
+                    onShowMessage = showMessage
+                )
+            }
+
+            composable(Routes.SOURCES) {
+                val vm: SourcesViewModel = viewModel(
+                    factory = SourcesViewModel.Factory(
+                        container.sourceRepository,
+                        container.dataRefreshBus
+                    )
+                )
+                SourcesScreen(
+                    viewModel = vm,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(
+                route = Routes.TRANSACTION_FORM,
+                arguments = listOf(
+                    navArgument("id") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                )
+            ) { entry ->
+                val editingId = entry.arguments?.getString("id")
+                val vm: TransactionFormViewModel = viewModel(
+                    factory = TransactionFormViewModel.Factory(
+                        editingId = editingId,
+                        transactionRepository = container.transactionRepository,
+                        sourceRepository = container.sourceRepository,
+                        categoryRepository = container.categoryRepository
+                    )
+                )
+                TransactionFormScreen(
+                    viewModel = vm,
+                    onNavigateBack = { navController.popBackStack() },
+                    onSaved = {
+                        showMessage(
+                            if (editingId == null) "Transaksi berhasil dicatat" else "Transaksi berhasil diperbarui"
+                        )
+                        navController.popBackStack()
+                    }
+                )
+            }
+
+            composable(
+                route = Routes.TRANSFER_FORM,
+                arguments = listOf(
+                    navArgument("id") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                )
+            ) { entry ->
+                val editingId = entry.arguments?.getString("id")
+                val vm: TransferFormViewModel = viewModel(
+                    factory = TransferFormViewModel.Factory(
+                        editingId = editingId,
+                        transferRepository = container.transferRepository,
+                        sourceRepository = container.sourceRepository
+                    )
+                )
+                TransferFormScreen(
+                    viewModel = vm,
+                    onNavigateBack = { navController.popBackStack() },
+                    onSaved = {
+                        showMessage(
+                            if (editingId == null) "Transfer berhasil dicatat" else "Transfer berhasil diperbarui"
+                        )
+                        navController.popBackStack()
+                    }
                 )
             }
 

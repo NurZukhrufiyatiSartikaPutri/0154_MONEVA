@@ -12,5 +12,16 @@ object Routes {
     const val LAPORAN = "laporan"
     const val PROFIL = "profil"
 
+    // Rute fitur pendukung
+    const val SOURCES = "sources"
+    const val TRANSACTION_FORM = "transaction_form?id={id}"
+    const val TRANSFER_FORM = "transfer_form?id={id}"
+
+    fun transactionForm(id: String? = null): String =
+        if (id.isNullOrBlank()) "transaction_form" else "transaction_form?id=$id"
+
+    fun transferForm(id: String? = null): String =
+        if (id.isNullOrBlank()) "transfer_form" else "transfer_form?id=$id"
+
     val bottomBarRoutes = setOf(BERANDA, TRANSAKSI, ANGGARAN, LAPORAN, PROFIL)
 }

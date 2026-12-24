@@ -1,0 +1,335 @@
+package com.example.moneva.ui.components
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.moneva.core.util.CurrencyFormatter
+import com.example.moneva.core.util.DateFormatter
+import com.example.moneva.data.remote.dto.BudgetAlertDto
+import com.example.moneva.data.remote.dto.ErrorDetails
+import com.example.moneva.ui.theme.ExpenseRed
+import com.example.moneva.ui.theme.ExpenseRedContainer
+import com.example.moneva.ui.theme.WarningAmber
+import com.example.moneva.ui.theme.WarningAmberContainer
+
+/**
+ * Dialog konfirmasi saat backend mengembalikan 409 INSUFFICIENT_BALANCE (REQ-TRX-8 & REQ-TRF-5).
+ */
+@Composable
+fun OverdraftConfirmDialog(
+    details: ErrorDetails?,
+    message: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                imageVector = Icons.Outlined.WarningAmber,
+                contentDescription = null,
+                tint = WarningAmber,
+                modifier = Modifier.size(32.dp)
+            )
+        },
+        title = { Text("Saldo Tidak Mencukupi") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = if (details != null) {
+                        "Nominal melebihi saldo sumber uang yang tersedia. Anda tetap dapat melanjutkan bila pencatatan sebelumnya belum lengkap."
+                    } else {
+                        message
+                    },
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                if (details != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    details.currentBalance?.let {
+                        DetailRow("Saldo tersedia", CurrencyFormatter.formatRupiah(it))
+                    }
+                    details.amount?.let {
+                        DetailRow("Total dibutuhkan", CurrencyFormatter.formatRupiah(it))
+                    }
+                    details.shortfall?.let {
+                        DetailRow("Kekurangan", CurrencyFormatter.formatRupiah(it), highlightError = true)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = WarningAmber,
+                    contentColor = MaterialTheme.colorScheme.surface
+                )
+            ) {
+                Text("Tetap Simpan")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Batal")
+            }
+        }
+    )
+}
+
+@Composable
+private fun DetailRow(label: String, value: String, highlightError: Boolean = false) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = if (highlightError) ExpenseRed else MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+/**
+ * Dialog informasi peringatan anggaran dari respons POST/PUT/DELETE /transactions (REQ-BDG-5..7).
+ */
+@Composable
+fun BudgetAlertDialog(
+    alert: BudgetAlertDto,
+    onDismiss: () -> Unit
+) {
+    val isExceeded = alert.status == "EXCEEDED"
+    val accent = if (isExceeded) ExpenseRed else WarningAmber
+    val container = if (isExceeded) ExpenseRedContainer else WarningAmberContainer
+    val title = if (isExceeded) "Anggaran Melewati Batas" else "Anggaran Mendekati Batas"
+    val badgeLabel = if (isExceeded) "Melewati Batas" else "Mendekati Batas"
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = {
+            Icon(
+                imageVector = Icons.Outlined.WarningAmber,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(32.dp)
+            )
+        },
+        title = { Text(title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = alert.categoryName.orEmpty().ifBlank { "Kategori Anggaran" },
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    StatusBadge(label = badgeLabel, containerColor = container, contentColor = accent)
+                }
+                LinearProgressIndicator(
+                    progress = { (alert.usedPercent / 100f).coerceIn(0f, 1f) },
+                    color = accent,
+                    trackColor = container,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(8.dp)
+                        .clip(RoundedCornerShape(4.dp))
+                )
+                Text(
+                    text = "Terpakai ${CurrencyFormatter.formatRupiah(alert.usedAmount)} dari batas ${CurrencyFormatter.formatRupiah(alert.limitAmount)} (${alert.usedPercent}%).",
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                Text(
+                    text = "Transaksi Anda tetap berhasil disimpan.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) {
+                Text("Mengerti")
+            }
+        }
+    )
+}
+
+/**
+ * Dialog pemilih item generik (Sumber Uang, Kategori, dll.).
+ */
+@Composable
+fun <T> SelectionDialog(
+    title: String,
+    items: List<T>,
+    selectedItem: T?,
+    itemLabel: (T) -> String,
+    itemSubtitle: ((T) -> String?)? = null,
+    includeNoneOption: Boolean = false,
+    noneLabel: String = "Semua",
+    onSelectNone: (() -> Unit)? = null,
+    onSelect: (T) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            if (items.isEmpty() && !includeNoneOption) {
+                Text(
+                    text = "Belum ada pilihan yang tersedia.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
+                    if (includeNoneOption && onSelectNone != null) {
+                        item {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        onSelectNone()
+                                        onDismiss()
+                                    }
+                                    .padding(vertical = 12.dp, horizontal = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = noneLabel,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (selectedItem == null) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Check,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                            HorizontalDivider()
+                        }
+                    }
+                    items(items) { item ->
+                        val isSelected = item == selectedItem
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    onSelect(item)
+                                    onDismiss()
+                                }
+                                .padding(vertical = 12.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = itemLabel(item),
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
+                                )
+                                val sub = itemSubtitle?.invoke(item)
+                                if (!sub.isNullOrBlank()) {
+                                    Text(
+                                        text = sub,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            if (isSelected) {
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Icon(
+                                    imageVector = Icons.Outlined.Check,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                        HorizontalDivider()
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Tutup")
+            }
+        }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun DatePickerModal(
+    initialIsoDate: String,
+    onDateSelected: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val state = rememberDatePickerState(
+        initialSelectedDateMillis = DateFormatter.isoDateToEpochMillis(initialIsoDate)
+    )
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val millis = state.selectedDateMillis
+                    if (millis != null) {
+                        onDateSelected(DateFormatter.epochMillisToIsoDate(millis))
+                    }
+                    onDismiss()
+                }
+            ) {
+                Text("Pilih")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Batal")
+            }
+        }
+    ) {
+        DatePicker(state = state)
+    }
+}
