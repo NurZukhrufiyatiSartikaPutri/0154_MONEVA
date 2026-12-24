@@ -1,17 +1,27 @@
 package com.example.moneva.core.di
 
 import android.content.Context
+import com.example.moneva.core.network.DataRefreshBus
 import com.example.moneva.core.network.RetrofitClient
 import com.example.moneva.core.network.SessionEventBus
 import com.example.moneva.core.session.SessionManager
 import com.example.moneva.data.remote.MonevaApiService
 import com.example.moneva.data.repository.AuthRepository
+import com.example.moneva.data.repository.CategoryRepository
 import com.example.moneva.data.repository.DashboardRepository
+import com.example.moneva.data.repository.SourceRepository
+import com.example.moneva.data.repository.TransactionRepository
+import com.example.moneva.data.repository.TransferRepository
 
 class AppContainer(context: Context) {
     val sessionManager: SessionManager = SessionManager(context.applicationContext)
     val sessionEventBus: SessionEventBus = SessionEventBus()
+    val dataRefreshBus: DataRefreshBus = DataRefreshBus()
     val apiService: MonevaApiService = RetrofitClient.createApiService(sessionManager, sessionEventBus)
     val authRepository: AuthRepository = AuthRepository(apiService, sessionManager)
     val dashboardRepository: DashboardRepository = DashboardRepository(apiService)
+    val sourceRepository: SourceRepository = SourceRepository(apiService, dataRefreshBus)
+    val categoryRepository: CategoryRepository = CategoryRepository(apiService)
+    val transactionRepository: TransactionRepository = TransactionRepository(apiService, dataRefreshBus)
+    val transferRepository: TransferRepository = TransferRepository(apiService, dataRefreshBus)
 }

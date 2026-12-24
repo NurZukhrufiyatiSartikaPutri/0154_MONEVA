@@ -3,6 +3,9 @@ package com.example.moneva
 import com.example.moneva.core.util.CurrencyFormatter
 import com.example.moneva.core.util.DateFormatter
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FormatterUnitTest {
@@ -16,9 +19,22 @@ class FormatterUnitTest {
     }
 
     @Test
+    fun parseAmount_handlesPlainAndFormattedInputs() {
+        assertEquals(1500000.0, CurrencyFormatter.parseAmount("1500000")!!, 0.001)
+        assertEquals(1500000.0, CurrencyFormatter.parseAmount("1.500.000")!!, 0.001)
+        assertEquals(1500000.5, CurrencyFormatter.parseAmount("Rp 1.500.000,50")!!, 0.001)
+        assertEquals(12500.5, CurrencyFormatter.parseAmount("12500,5")!!, 0.001)
+        assertEquals(12.5, CurrencyFormatter.parseAmount("12.5")!!, 0.001)
+        assertNull(CurrencyFormatter.parseAmount(""))
+        assertNull(CurrencyFormatter.parseAmount("abc"))
+    }
+
+    @Test
     fun dateFormatter_formatsIndonesianDateAndMonth() {
         assertEquals("22 Des 2026", DateFormatter.formatShortDate("2026-12-22"))
         assertEquals("Desember 2026", DateFormatter.formatMonthYear("2026-12"))
         assertEquals("invalid", DateFormatter.formatShortDate("invalid"))
+        assertTrue(DateFormatter.isValidIsoDate("2026-12-24"))
+        assertFalse(DateFormatter.isValidIsoDate("2026-02-30"))
     }
 }

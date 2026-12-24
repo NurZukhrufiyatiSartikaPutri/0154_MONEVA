@@ -45,7 +45,8 @@ object ApiErrorParser {
                     statusCode = statusCode,
                     message = parsed.message.ifBlank { defaultMessage(statusCode) },
                     code = parsed.code,
-                    fieldErrors = fields
+                    fieldErrors = fields,
+                    details = parsed.details
                 )
             } catch (_: Exception) {
                 // fallback ke pesan bawaan

@@ -28,4 +28,53 @@ object CurrencyFormatter {
         }
         return if (isNegative) "-Rp$formattedNumber" else "Rp$formattedNumber"
     }
+
+    /**
+     * Mengubah teks nominal menjadi Double (mendukung input polos maupun format lokal dengan titik/koma).
+     * Mengembalikan null jika kosong atau tidak valid.
+     */
+    fun parseAmount(input: String): Double? {
+        val cleaned = input.trim()
+            .replace("Rp", "", ignoreCase = true)
+            .replace("rp", "", ignoreCase = true)
+            .replace(" ", "")
+        if (cleaned.isEmpty()) return null
+
+        val normalized = when {
+            cleaned.contains(',') && cleaned.contains('.') -> {
+                // Contoh: 1.500.000,50 -> 1500000.50
+                cleaned.replace(".", "").replace(",", ".")
+            }
+            cleaned.contains(',') -> {
+                // Contoh: 12500,50 -> 12500.50
+                cleaned.replace(",", ".")
+            }
+            cleaned.count { it == '.' } > 1 -> {
+                // Contoh: 1.500.000 -> 1500000
+                cleaned.replace(".", "")
+            }
+            cleaned.contains('.') -> {
+                // Bedakan pemisah ribuan (1.500) vs desimal (12.50)
+                val afterDot = cleaned.substringAfterLast('.')
+                if (afterDot.length == 3 && !cleaned.startsWith("0.")) {
+                    cleaned.replace(".", "")
+                } else {
+                    cleaned
+                }
+            }
+            else -> cleaned
+        }
+
+        val value = normalized.toDoubleOrNull() ?: return null
+        return if (value.isFinite()) value else null
+    }
+
+    fun formatInputNumber(amount: Double): String {
+        val hasFraction = abs(amount - amount.toLong()) > 0.001
+        return if (hasFraction) {
+            String.format(Locale.US, "%.2f", amount).trimEnd('0').trimEnd('.')
+        } else {
+            amount.toLong().toString()
+        }
+    }
 }

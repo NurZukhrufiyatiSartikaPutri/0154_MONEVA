@@ -1,7 +1,9 @@
 package com.example.moneva.core.util
 
+import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -31,6 +33,29 @@ object DateFormatter {
             formatted.replaceFirstChar { it.titlecase(idLocale) }
         } catch (_: Exception) {
             isoMonth
+        }
+    }
+
+    fun todayIso(): String = LocalDate.now().toString()
+
+    fun isValidIsoDate(value: String): Boolean {
+        return try {
+            LocalDate.parse(value)
+            true
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    fun epochMillisToIsoDate(millis: Long): String {
+        return Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toString()
+    }
+
+    fun isoDateToEpochMillis(isoDate: String): Long? {
+        return try {
+            LocalDate.parse(isoDate).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        } catch (_: Exception) {
+            null
         }
     }
 }
