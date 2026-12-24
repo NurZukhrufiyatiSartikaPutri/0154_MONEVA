@@ -27,19 +27,22 @@ app/src/main/java/com/example/moneva/
 ├── MonevaApplication.kt          # Inisialisasi AppContainer
 ├── core/
 │   ├── di/                       # Dependency injection manual (AppContainer)
-│   ├── network/                  # RetrofitClient, AuthInterceptor, UnauthorizedInterceptor (401), SessionEventBus, ApiErrorParser
+│   ├── network/                  # RetrofitClient, AuthInterceptor, UnauthorizedInterceptor (401), SessionEventBus, DataRefreshBus, ApiErrorParser
 │   ├── session/                  # SessionManager berbasis Preferences DataStore
 │   └── util/                     # CurrencyFormatter (Rp1.500.000), DateFormatter (id-ID)
 ├── data/
 │   ├── remote/                   # MonevaApiService + DTO
-│   └── repository/               # AuthRepository, DashboardRepository
+│   └── repository/               # Auth, Dashboard, Source, Category, Transaction, Transfer Repository
 └── ui/
     ├── theme/                    # Color, Type, Theme Material 3 MONEVA
-    ├── components/               # BottomNavBar, LoadingView, ErrorStateView, EmptyStateView, StatusBadge
+    ├── components/               # BottomNavBar, CommonStates, FinanceDialogs (overdraft, budgetAlert, picker)
     ├── navigation/               # Routes, MonevaNavHost (global handler 401)
     ├── splash/                   # SplashScreen & SplashViewModel
     ├── auth/                     # LoginScreen, RegisterScreen & ViewModel
-    └── dashboard/                # DashboardScreen, DashboardViewModel, placeholder tab & profil
+    ├── dashboard/                # DashboardScreen, DashboardViewModel, placeholder tab & profil
+    ├── sources/                  # SourcesScreen & SourcesViewModel (daftar aktif/arsip, CRUD)
+    ├── transactions/             # TransactionsTabScreen, TransactionFormScreen & ViewModel
+    └── transfers/                # TransferFormScreen & ViewModel (riwayat + biaya admin)
 ```
 
 ## 2. Cara Menjalankan
@@ -70,3 +73,8 @@ Berikut adalah linimasa pengembangan aplikasi mobile MONEVA yang direkonstruksi 
 
 - **Inisialisasi Proyek, Arsitektur MVVM & Jaringan** ( `2b3b2c4` ): Setup Gradle (`minSdk 26`, `BuildConfig.API_BASE_URL` ke `http://10.0.2.2:3000/api/v1/` pada build debug, cleartext khusus debug), tema Material 3 MONEVA, utilitas `CurrencyFormatter` (`Rp1.500.000`) dan `DateFormatter` Indonesia, `SessionManager` (Preferences DataStore), `AuthInterceptor`, `UnauthorizedInterceptor` (handler global `401` auto-logout), `SessionEventBus`, `ApiErrorParser`, komponen state global (`LoadingView`, `ErrorStateView`, `EmptyStateView`, `StatusBadge`), serta unit test `FormatterUnitTest`.
 - **Autentikasi, Splash, Dashboard & Navigasi Utama** ( `e11c741` ): Implementasi layar Splash (pengecekan sesi otomatis), Login dan Registrasi dengan validasi dekat input dan pesan error per kolom dari API, Dashboard terhubung ke `GET /api/v1/dashboard` (total saldo aktif, ringkasan bulan ini, aksi cepat, daftar sumber uang, peringatan anggaran, target tabungan berjalan, dan transaksi terbaru), Bottom Navigation 5 menu (Beranda, Transaksi, Anggaran, Laporan, Profil), dialog konfirmasi logout, dan listener global `401` auto-logout.
+
+### 📅 Pertemuan 14 (24 Desember 2026)
+
+- **Layer Data, Jaringan & Utilitas Sumber Uang, Transaksi, Transfer** ( `066c63c` ): Perluasan `ApiResponse`, `ApiResult`, dan `ApiErrorParser` untuk parsing detail `409 INSUFFICIENT_BALANCE` dan respons paginasi; penambahan `DataRefreshBus` untuk refresh otomatis lintas layar; penambahan `parseAmount` pada `CurrencyFormatter` dan konversi tanggal `DateFormatter`; pembuatan DTO, endpoint Retrofit, dan Repository untuk `/api/v1/sources`, `/api/v1/categories`, `/api/v1/transactions`, dan `/api/v1/transfers`; serta unit test `ApiErrorParserTest` dan `FormatterUnitTest`.
+- **Manajemen Sumber Uang, Transaksi & Transfer** ( `2ed568a` ): Implementasi dialog bersama (`OverdraftConfirmDialog`, `BudgetAlertDialog`, `SelectionDialog`, `DatePickerModal`); layar Sumber Uang (daftar aktif/arsip, tambah, ubah, aktifkan kembali, dan hapus/arsip `REQ-SRC-6`); tab Transaksi dengan sub-tab Transaksi (riwayat, pencarian catatan, filter tipe/sumber/kategori, paginasi, info `budgetAlert`) dan Form Transaksi dengan konfirmasi overdraft `409`; sub-tab Transfer dan Form Transfer beserta biaya admin, validasi sumber asal ≠ tujuan, konfirmasi overdraft `409`; serta integrasi navigasi dari Dashboard dan auto-refresh.
