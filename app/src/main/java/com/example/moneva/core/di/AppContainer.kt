@@ -7,8 +7,10 @@ import com.example.moneva.core.network.SessionEventBus
 import com.example.moneva.core.session.SessionManager
 import com.example.moneva.data.remote.MonevaApiService
 import com.example.moneva.data.repository.AuthRepository
+import com.example.moneva.data.repository.BudgetRepository
 import com.example.moneva.data.repository.CategoryRepository
 import com.example.moneva.data.repository.DashboardRepository
+import com.example.moneva.data.repository.ReportRepository
 import com.example.moneva.data.repository.SourceRepository
 import com.example.moneva.data.repository.TransactionRepository
 import com.example.moneva.data.repository.TransferRepository
@@ -21,7 +23,9 @@ class AppContainer(context: Context) {
     val authRepository: AuthRepository = AuthRepository(apiService, sessionManager)
     val dashboardRepository: DashboardRepository = DashboardRepository(apiService)
     val sourceRepository: SourceRepository = SourceRepository(apiService, dataRefreshBus)
-    val categoryRepository: CategoryRepository = CategoryRepository(apiService)
+    val categoryRepository: CategoryRepository = CategoryRepository(apiService, dataRefreshBus)
     val transactionRepository: TransactionRepository = TransactionRepository(apiService, dataRefreshBus)
     val transferRepository: TransferRepository = TransferRepository(apiService, dataRefreshBus)
+    val budgetRepository: BudgetRepository = BudgetRepository(apiService, dataRefreshBus)
+    val reportRepository: ReportRepository = ReportRepository(apiService)
 }

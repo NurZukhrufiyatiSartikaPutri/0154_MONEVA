@@ -11,3 +11,17 @@ data class CategoryDto(
     val isDefault: Boolean = false,
     val createdAt: String? = null
 )
+
+data class CreateCategoryRequest(
+    val name: String,
+    val type: String
+)
+
+data class UpdateCategoryRequest(
+    val name: String
+)
+
+data class DeleteCategoryResultDto(
+    val movedTransactions: Int = 0,
+    val movedBudgets: Int = 0
+)

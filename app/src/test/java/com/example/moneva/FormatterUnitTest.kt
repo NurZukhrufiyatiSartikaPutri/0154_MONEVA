@@ -36,5 +36,10 @@ class FormatterUnitTest {
         assertEquals("invalid", DateFormatter.formatShortDate("invalid"))
         assertTrue(DateFormatter.isValidIsoDate("2026-12-24"))
         assertFalse(DateFormatter.isValidIsoDate("2026-02-30"))
+        assertEquals("2027-01", DateFormatter.shiftMonth("2026-12", 1))
+        assertEquals("2026-11", DateFormatter.shiftMonth("2026-12", -1))
+        assertEquals("2026-12-01", DateFormatter.firstOfMonthIso("2026-12"))
+        assertEquals("2026-12-31", DateFormatter.lastOfMonthIso("2026-12"))
+        assertEquals("25 Des", DateFormatter.formatTrendLabel("2026-12-25", "day"))
     }
 }
