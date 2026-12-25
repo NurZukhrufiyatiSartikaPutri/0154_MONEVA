@@ -32,17 +32,20 @@ app/src/main/java/com/example/moneva/
 │   └── util/                     # CurrencyFormatter (Rp1.500.000), DateFormatter (id-ID)
 ├── data/
 │   ├── remote/                   # MonevaApiService + DTO
-│   └── repository/               # Auth, Dashboard, Source, Category, Transaction, Transfer Repository
+│   └── repository/               # Auth, Dashboard, Source, Category, Transaction, Transfer, Budget, Report Repository
 └── ui/
     ├── theme/                    # Color, Type, Theme Material 3 MONEVA
     ├── components/               # BottomNavBar, CommonStates, FinanceDialogs (overdraft, budgetAlert, picker)
     ├── navigation/               # Routes, MonevaNavHost (global handler 401)
     ├── splash/                   # SplashScreen & SplashViewModel
     ├── auth/                     # LoginScreen, RegisterScreen & ViewModel
-    ├── dashboard/                # DashboardScreen, DashboardViewModel, placeholder tab & profil
+    ├── dashboard/                # DashboardScreen, DashboardViewModel, placeholder profil
     ├── sources/                  # SourcesScreen & SourcesViewModel (daftar aktif/arsip, CRUD)
+    ├── categories/               # CategoriesScreen & CategoriesViewModel (CRUD + pindah kategori)
     ├── transactions/             # TransactionsTabScreen, TransactionFormScreen & ViewModel
-    └── transfers/                # TransferFormScreen & ViewModel (riwayat + biaya admin)
+    ├── transfers/                # TransferFormScreen & ViewModel (riwayat + biaya admin)
+    ├── budgets/                  # BudgetsScreen & BudgetsViewModel (progress bar + status peringatan)
+    └── reports/                  # ReportsScreen, ReportCharts (Pie & Bar Chart Canvas) & ViewModel
 ```
 
 ## 2. Cara Menjalankan
@@ -78,3 +81,8 @@ Berikut adalah linimasa pengembangan aplikasi mobile MONEVA yang direkonstruksi 
 
 - **Layer Data, Jaringan & Utilitas Sumber Uang, Transaksi, Transfer** ( `066c63c` ): Perluasan `ApiResponse`, `ApiResult`, dan `ApiErrorParser` untuk parsing detail `409 INSUFFICIENT_BALANCE` dan respons paginasi; penambahan `DataRefreshBus` untuk refresh otomatis lintas layar; penambahan `parseAmount` pada `CurrencyFormatter` dan konversi tanggal `DateFormatter`; pembuatan DTO, endpoint Retrofit, dan Repository untuk `/api/v1/sources`, `/api/v1/categories`, `/api/v1/transactions`, dan `/api/v1/transfers`; serta unit test `ApiErrorParserTest` dan `FormatterUnitTest`.
 - **Manajemen Sumber Uang, Transaksi & Transfer** ( `2ed568a` ): Implementasi dialog bersama (`OverdraftConfirmDialog`, `BudgetAlertDialog`, `SelectionDialog`, `DatePickerModal`); layar Sumber Uang (daftar aktif/arsip, tambah, ubah, aktifkan kembali, dan hapus/arsip `REQ-SRC-6`); tab Transaksi dengan sub-tab Transaksi (riwayat, pencarian catatan, filter tipe/sumber/kategori, paginasi, info `budgetAlert`) dan Form Transaksi dengan konfirmasi overdraft `409`; sub-tab Transfer dan Form Transfer beserta biaya admin, validasi sumber asal ≠ tujuan, konfirmasi overdraft `409`; serta integrasi navigasi dari Dashboard dan auto-refresh.
+
+### 📅 Pertemuan 15 (25 Desember 2026)
+
+- **Layer Data & Jaringan Kategori, Anggaran & Laporan** ( `b1c21fc` ): Perluasan `DateFormatter` (helper bulan, rentang tanggal, label tren) beserta uji unit; pembuatan DTO, endpoint Retrofit, `BudgetRepository`, `ReportRepository`, serta perluasan `CategoryRepository` (CRUD + `moveToCategoryId`) terhubung ke `DataRefreshBus`.
+- **Manajemen Kategori, Anggaran & Laporan Keuangan + Grafik** ( `7ed5fda` ): Implementasi layar Manajemen Kategori (tab Pengeluaran/Pemasukan, tambah/ubah/hapus, alur pindah data `moveToCategoryId` saat `409 CATEGORY_IN_USE`), layar Anggaran (pemilih bulan, progress bar & status `Aman`/`Mendekati Batas`/`Melewati Batas`, CRUD), serta layar Laporan Keuangan (preset periode `Bulan Ini`/`7 Hari`/`6 Bulan`/`Kustom`, filter sumber uang, grafik donat `CategoryPieChart` dan grafik batang `TrendBarChart` berbasis Compose `Canvas`); serta integrasi navigasi dan menu Profil.
