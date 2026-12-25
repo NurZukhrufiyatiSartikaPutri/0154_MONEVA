@@ -23,11 +23,16 @@ import com.example.moneva.ui.auth.LoginScreen
 import com.example.moneva.ui.auth.LoginViewModel
 import com.example.moneva.ui.auth.RegisterScreen
 import com.example.moneva.ui.auth.RegisterViewModel
+import com.example.moneva.ui.budgets.BudgetsScreen
+import com.example.moneva.ui.budgets.BudgetsViewModel
+import com.example.moneva.ui.categories.CategoriesScreen
+import com.example.moneva.ui.categories.CategoriesViewModel
 import com.example.moneva.ui.components.MonevaBottomNavBar
 import com.example.moneva.ui.dashboard.BasicProfileScreen
 import com.example.moneva.ui.dashboard.DashboardScreen
 import com.example.moneva.ui.dashboard.DashboardViewModel
-import com.example.moneva.ui.dashboard.PlaceholderTabScreen
+import com.example.moneva.ui.reports.ReportsScreen
+import com.example.moneva.ui.reports.ReportsViewModel
 import com.example.moneva.ui.sources.SourcesScreen
 import com.example.moneva.ui.sources.SourcesViewModel
 import com.example.moneva.ui.splash.SplashScreen
@@ -202,6 +207,19 @@ fun MonevaNavHost(container: AppContainer) {
                 )
             }
 
+            composable(Routes.CATEGORIES) {
+                val vm: CategoriesViewModel = viewModel(
+                    factory = CategoriesViewModel.Factory(
+                        container.categoryRepository,
+                        container.dataRefreshBus
+                    )
+                )
+                CategoriesScreen(
+                    viewModel = vm,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
             composable(
                 route = Routes.TRANSACTION_FORM,
                 arguments = listOf(
@@ -264,22 +282,32 @@ fun MonevaNavHost(container: AppContainer) {
             }
 
             composable(Routes.ANGGARAN) {
-                PlaceholderTabScreen(
-                    title = "Anggaran",
-                    description = "Layar manajemen anggaran dan indikator peringatan akan ditambahkan pada Hari 7."
+                val vm: BudgetsViewModel = viewModel(
+                    factory = BudgetsViewModel.Factory(
+                        container.budgetRepository,
+                        container.categoryRepository,
+                        container.dataRefreshBus
+                    )
                 )
+                BudgetsScreen(viewModel = vm, onShowMessage = showMessage)
             }
 
             composable(Routes.LAPORAN) {
-                PlaceholderTabScreen(
-                    title = "Laporan Keuangan",
-                    description = "Layar ringkasan laporan dan grafik arus kas akan ditambahkan pada Hari 7."
+                val vm: ReportsViewModel = viewModel(
+                    factory = ReportsViewModel.Factory(
+                        container.reportRepository,
+                        container.sourceRepository,
+                        container.dataRefreshBus
+                    )
                 )
+                ReportsScreen(viewModel = vm)
             }
 
             composable(Routes.PROFIL) {
                 BasicProfileScreen(
                     sessionManager = container.sessionManager,
+                    onOpenCategories = { navController.navigate(Routes.CATEGORIES) },
+                    onOpenSources = { navController.navigate(Routes.SOURCES) },
                     onLogoutConfirmed = {
                         coroutineScope.launch {
                             container.authRepository.logout()

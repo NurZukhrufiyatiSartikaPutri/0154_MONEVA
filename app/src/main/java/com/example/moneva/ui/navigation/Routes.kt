@@ -14,6 +14,7 @@ object Routes {
 
     // Rute fitur pendukung
     const val SOURCES = "sources"
+    const val CATEGORIES = "categories"
     const val TRANSACTION_FORM = "transaction_form?id={id}"
     const val TRANSFER_FORM = "transfer_form?id={id}"
 
