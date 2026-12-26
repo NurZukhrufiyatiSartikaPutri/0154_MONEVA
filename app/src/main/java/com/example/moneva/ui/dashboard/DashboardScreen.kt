@@ -1,6 +1,7 @@
 package com.example.moneva.ui.dashboard
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,6 +79,7 @@ fun DashboardScreen(
     onOpenSources: () -> Unit,
     onOpenBudgets: () -> Unit,
     onOpenSavingsGoals: () -> Unit,
+    onOpenSavingsGoalDetail: (String) -> Unit,
     onOpenTransactions: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -179,7 +181,10 @@ fun DashboardScreen(
                     }
                 } else {
                     items(dashboard.activeSavingsGoals.take(3), key = { it.id }) { goal ->
-                        SavingsGoalSummaryCard(goal = goal)
+                        SavingsGoalSummaryCard(
+                            goal = goal,
+                            onClick = { onOpenSavingsGoalDetail(goal.id) }
+                        )
                     }
                 }
 
@@ -529,14 +534,20 @@ private fun BudgetAlertCard(budget: BudgetDto) {
 }
 
 @Composable
-private fun SavingsGoalSummaryCard(goal: SavingsGoalDto) {
+private fun SavingsGoalSummaryCard(
+    goal: SavingsGoalDto,
+    onClick: () -> Unit
+) {
     val isOverdue = goal.isOverdue || goal.statusLabel == "Terlambat"
     val badgeBg = if (isOverdue) WarningAmberContainer else InfoBlueContainer
     val badgeFg = if (isOverdue) WarningAmber else InfoBlue
 
     Card(
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(

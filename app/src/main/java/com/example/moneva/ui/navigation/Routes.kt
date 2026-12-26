@@ -15,8 +15,12 @@ object Routes {
     // Rute fitur pendukung
     const val SOURCES = "sources"
     const val CATEGORIES = "categories"
+    const val SAVINGS_GOALS = "savings_goals"
+    const val SAVINGS_GOAL_DETAIL = "savings_goals/{id}"
     const val TRANSACTION_FORM = "transaction_form?id={id}"
     const val TRANSFER_FORM = "transfer_form?id={id}"
+
+    fun savingsGoalDetail(id: String): String = "savings_goals/$id"
 
     fun transactionForm(id: String? = null): String =
         if (id.isNullOrBlank()) "transaction_form" else "transaction_form?id=$id"

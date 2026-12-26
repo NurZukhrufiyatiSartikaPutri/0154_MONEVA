@@ -28,11 +28,16 @@ import com.example.moneva.ui.budgets.BudgetsViewModel
 import com.example.moneva.ui.categories.CategoriesScreen
 import com.example.moneva.ui.categories.CategoriesViewModel
 import com.example.moneva.ui.components.MonevaBottomNavBar
-import com.example.moneva.ui.dashboard.BasicProfileScreen
 import com.example.moneva.ui.dashboard.DashboardScreen
 import com.example.moneva.ui.dashboard.DashboardViewModel
+import com.example.moneva.ui.profile.ProfileScreen
+import com.example.moneva.ui.profile.ProfileViewModel
 import com.example.moneva.ui.reports.ReportsScreen
 import com.example.moneva.ui.reports.ReportsViewModel
+import com.example.moneva.ui.savings.SavingsGoalDetailScreen
+import com.example.moneva.ui.savings.SavingsGoalDetailViewModel
+import com.example.moneva.ui.savings.SavingsGoalsScreen
+import com.example.moneva.ui.savings.SavingsGoalsViewModel
 import com.example.moneva.ui.sources.SourcesScreen
 import com.example.moneva.ui.sources.SourcesViewModel
 import com.example.moneva.ui.splash.SplashScreen
@@ -162,7 +167,8 @@ fun MonevaNavHost(container: AppContainer) {
                     onQuickTransfer = { navController.navigate(Routes.transferForm()) },
                     onOpenSources = { navController.navigate(Routes.SOURCES) },
                     onOpenBudgets = { navigateTab(Routes.ANGGARAN) },
-                    onOpenSavingsGoals = { showMessage("Fitur Target Tabungan akan ditambahkan pada Hari 8.") },
+                    onOpenSavingsGoals = { navController.navigate(Routes.SAVINGS_GOALS) },
+                    onOpenSavingsGoalDetail = { id -> navController.navigate(Routes.savingsGoalDetail(id)) },
                     onOpenTransactions = { navigateTab(Routes.TRANSAKSI) }
                 )
             }
@@ -217,6 +223,42 @@ fun MonevaNavHost(container: AppContainer) {
                 CategoriesScreen(
                     viewModel = vm,
                     onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
+            composable(Routes.SAVINGS_GOALS) {
+                val vm: SavingsGoalsViewModel = viewModel(
+                    factory = SavingsGoalsViewModel.Factory(
+                        container.savingsRepository,
+                        container.dataRefreshBus
+                    )
+                )
+                SavingsGoalsScreen(
+                    viewModel = vm,
+                    onNavigateBack = { navController.popBackStack() },
+                    onOpenDetail = { id -> navController.navigate(Routes.savingsGoalDetail(id)) }
+                )
+            }
+
+            composable(
+                route = Routes.SAVINGS_GOAL_DETAIL,
+                arguments = listOf(navArgument("id") { type = NavType.StringType })
+            ) { entry ->
+                val goalId = entry.arguments?.getString("id").orEmpty()
+                val vm: SavingsGoalDetailViewModel = viewModel(
+                    factory = SavingsGoalDetailViewModel.Factory(
+                        goalId = goalId,
+                        savingsRepository = container.savingsRepository,
+                        dataRefreshBus = container.dataRefreshBus
+                    )
+                )
+                SavingsGoalDetailScreen(
+                    viewModel = vm,
+                    onNavigateBack = { navController.popBackStack() },
+                    onGoalDeleted = {
+                        showMessage("Target tabungan berhasil dihapus")
+                        navController.popBackStack()
+                    }
                 )
             }
 
@@ -304,19 +346,24 @@ fun MonevaNavHost(container: AppContainer) {
             }
 
             composable(Routes.PROFIL) {
-                BasicProfileScreen(
-                    sessionManager = container.sessionManager,
-                    onOpenCategories = { navController.navigate(Routes.CATEGORIES) },
+                val vm: ProfileViewModel = viewModel(
+                    factory = ProfileViewModel.Factory(
+                        container.authRepository,
+                        container.sessionManager
+                    )
+                )
+                ProfileScreen(
+                    viewModel = vm,
                     onOpenSources = { navController.navigate(Routes.SOURCES) },
-                    onLogoutConfirmed = {
-                        coroutineScope.launch {
-                            container.authRepository.logout()
-                            navController.navigate(Routes.LOGIN) {
-                                popUpTo(0) { inclusive = true }
-                                launchSingleTop = true
-                            }
+                    onOpenCategories = { navController.navigate(Routes.CATEGORIES) },
+                    onOpenSavingsGoals = { navController.navigate(Routes.SAVINGS_GOALS) },
+                    onLoggedOut = {
+                        navController.navigate(Routes.LOGIN) {
+                            popUpTo(0) { inclusive = true }
+                            launchSingleTop = true
                         }
-                    }
+                    },
+                    onShowMessage = showMessage
                 )
             }
         }
