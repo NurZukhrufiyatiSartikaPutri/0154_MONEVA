@@ -32,20 +32,22 @@ app/src/main/java/com/example/moneva/
 │   └── util/                     # CurrencyFormatter (Rp1.500.000), DateFormatter (id-ID)
 ├── data/
 │   ├── remote/                   # MonevaApiService + DTO
-│   └── repository/               # Auth, Dashboard, Source, Category, Transaction, Transfer, Budget, Report Repository
+│   └── repository/               # Auth, Dashboard, Source, Category, Transaction, Transfer, Budget, Report, Savings Repository
 └── ui/
     ├── theme/                    # Color, Type, Theme Material 3 MONEVA
     ├── components/               # BottomNavBar, CommonStates, FinanceDialogs (overdraft, budgetAlert, picker)
     ├── navigation/               # Routes, MonevaNavHost (global handler 401)
     ├── splash/                   # SplashScreen & SplashViewModel
     ├── auth/                     # LoginScreen, RegisterScreen & ViewModel
-    ├── dashboard/                # DashboardScreen, DashboardViewModel, placeholder profil
+    ├── dashboard/                # DashboardScreen & DashboardViewModel
     ├── sources/                  # SourcesScreen & SourcesViewModel (daftar aktif/arsip, CRUD)
     ├── categories/               # CategoriesScreen & CategoriesViewModel (CRUD + pindah kategori)
     ├── transactions/             # TransactionsTabScreen, TransactionFormScreen & ViewModel
     ├── transfers/                # TransferFormScreen & ViewModel (riwayat + biaya admin)
     ├── budgets/                  # BudgetsScreen & BudgetsViewModel (progress bar + status peringatan)
-    └── reports/                  # ReportsScreen, ReportCharts (Pie & Bar Chart Canvas) & ViewModel
+    ├── reports/                  # ReportsScreen, ReportCharts (Pie & Bar Chart Canvas) & ViewModel
+    ├── savings/                  # SavingsGoalsScreen, SavingsGoalDetailScreen & ViewModel
+    └── profile/                  # ProfileScreen & ProfileViewModel (menu, ubah kata sandi, logout)
 ```
 
 ## 2. Cara Menjalankan
@@ -86,3 +88,8 @@ Berikut adalah linimasa pengembangan aplikasi mobile MONEVA yang direkonstruksi 
 
 - **Layer Data & Jaringan Kategori, Anggaran & Laporan** ( `b1c21fc` ): Perluasan `DateFormatter` (helper bulan, rentang tanggal, label tren) beserta uji unit; pembuatan DTO, endpoint Retrofit, `BudgetRepository`, `ReportRepository`, serta perluasan `CategoryRepository` (CRUD + `moveToCategoryId`) terhubung ke `DataRefreshBus`.
 - **Manajemen Kategori, Anggaran & Laporan Keuangan + Grafik** ( `7ed5fda` ): Implementasi layar Manajemen Kategori (tab Pengeluaran/Pemasukan, tambah/ubah/hapus, alur pindah data `moveToCategoryId` saat `409 CATEGORY_IN_USE`), layar Anggaran (pemilih bulan, progress bar & status `Aman`/`Mendekati Batas`/`Melewati Batas`, CRUD), serta layar Laporan Keuangan (preset periode `Bulan Ini`/`7 Hari`/`6 Bulan`/`Kustom`, filter sumber uang, grafik donat `CategoryPieChart` dan grafik batang `TrendBarChart` berbasis Compose `Canvas`); serta integrasi navigasi dan menu Profil.
+
+### 📅 Pertemuan 16 (26 Desember 2026)
+
+- **Layer Data & Jaringan Target Tabungan, Setoran & Ubah Kata Sandi** ( `63bbc7a` ): Penambahan `ChangePasswordRequest`, endpoint `PUT /api/v1/auth/password` dan `AuthRepository.changePassword`; penambahan `SavingsDto`, seluruh endpoint Retrofit `/api/v1/savings-goals` dan `/contributions`, serta `SavingsRepository` terhubung `DataRefreshBus` di `AppContainer` (seluruh 35 endpoint SRS v0.6 terintegrasi).
+- **Target Tabungan, Detail Setoran & Profil Ubah Kata Sandi** ( `ef2934c` ): Implementasi layar daftar Target Tabungan (filter status `Semua`/`Berjalan`/`Tercapai`/`Terlambat`, progress bar maks `100%`, form buat/ubah dengan `initialAmount`, hapus cascade), layar Detail Target Tabungan beserta CRUD riwayat setoran dan indikator sisa hari; layar Profil lengkap (info akun, navigasi Sumber Uang/Kategori/Target Tabungan, dialog Ubah Kata Sandi, konfirmasi logout); serta penghapusan `PlaceholderTabScreen` sehingga seluruh fitur aplikasi selesai 100%.
