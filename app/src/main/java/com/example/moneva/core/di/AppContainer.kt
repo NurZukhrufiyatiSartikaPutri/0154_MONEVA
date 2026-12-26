@@ -11,6 +11,7 @@ import com.example.moneva.data.repository.BudgetRepository
 import com.example.moneva.data.repository.CategoryRepository
 import com.example.moneva.data.repository.DashboardRepository
 import com.example.moneva.data.repository.ReportRepository
+import com.example.moneva.data.repository.SavingsRepository
 import com.example.moneva.data.repository.SourceRepository
 import com.example.moneva.data.repository.TransactionRepository
 import com.example.moneva.data.repository.TransferRepository
@@ -28,4 +29,5 @@ class AppContainer(context: Context) {
     val transferRepository: TransferRepository = TransferRepository(apiService, dataRefreshBus)
     val budgetRepository: BudgetRepository = BudgetRepository(apiService, dataRefreshBus)
     val reportRepository: ReportRepository = ReportRepository(apiService)
+    val savingsRepository: SavingsRepository = SavingsRepository(apiService, dataRefreshBus)
 }

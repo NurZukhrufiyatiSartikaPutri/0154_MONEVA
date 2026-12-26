@@ -5,8 +5,12 @@ import com.example.moneva.data.remote.dto.BudgetDto
 import com.example.moneva.data.remote.dto.BudgetsListDataDto
 import com.example.moneva.data.remote.dto.CategoriesListDataDto
 import com.example.moneva.data.remote.dto.CategoryDto
+import com.example.moneva.data.remote.dto.ChangePasswordRequest
+import com.example.moneva.data.remote.dto.ContributionMutationDataDto
 import com.example.moneva.data.remote.dto.CreateBudgetRequest
 import com.example.moneva.data.remote.dto.CreateCategoryRequest
+import com.example.moneva.data.remote.dto.CreateContributionRequest
+import com.example.moneva.data.remote.dto.CreateSavingsGoalRequest
 import com.example.moneva.data.remote.dto.CreateSourceRequest
 import com.example.moneva.data.remote.dto.CreateTransactionRequest
 import com.example.moneva.data.remote.dto.CreateTransferRequest
@@ -22,12 +26,17 @@ import com.example.moneva.data.remote.dto.RegisterResponseData
 import com.example.moneva.data.remote.dto.ReportByCategoryDto
 import com.example.moneva.data.remote.dto.ReportSummaryDto
 import com.example.moneva.data.remote.dto.ReportTrendDto
+import com.example.moneva.data.remote.dto.SavingsGoalDetailDto
+import com.example.moneva.data.remote.dto.SavingsGoalDto
+import com.example.moneva.data.remote.dto.SavingsGoalsListDataDto
 import com.example.moneva.data.remote.dto.SourcesListDataDto
 import com.example.moneva.data.remote.dto.TransactionDto
 import com.example.moneva.data.remote.dto.TransactionMutationResponse
 import com.example.moneva.data.remote.dto.TransferDto
 import com.example.moneva.data.remote.dto.UpdateBudgetRequest
 import com.example.moneva.data.remote.dto.UpdateCategoryRequest
+import com.example.moneva.data.remote.dto.UpdateContributionRequest
+import com.example.moneva.data.remote.dto.UpdateSavingsGoalRequest
 import com.example.moneva.data.remote.dto.UpdateSourceRequest
 import com.example.moneva.data.remote.dto.UpdateTransactionRequest
 import com.example.moneva.data.remote.dto.UpdateTransferRequest
@@ -47,6 +56,9 @@ interface MonevaApiService {
 
     @POST("auth/login")
     suspend fun login(@Body request: LoginRequest): ApiResponse<LoginResponseData>
+
+    @PUT("auth/password")
+    suspend fun changePassword(@Body request: ChangePasswordRequest): ApiResponse<Unit?>
 
     // ===== Dashboard =====
     @GET("dashboard")
@@ -181,4 +193,42 @@ interface MonevaApiService {
         @Query("sourceId") sourceId: String? = null,
         @Query("groupBy") groupBy: String = "day"
     ): ApiResponse<ReportTrendDto>
+
+    // ===== Savings Goals & Contributions =====
+    @GET("savings-goals")
+    suspend fun getSavingsGoals(): ApiResponse<SavingsGoalsListDataDto>
+
+    @POST("savings-goals")
+    suspend fun createSavingsGoal(@Body request: CreateSavingsGoalRequest): ApiResponse<SavingsGoalDto>
+
+    @GET("savings-goals/{id}")
+    suspend fun getSavingsGoalDetail(@Path("id") id: String): ApiResponse<SavingsGoalDetailDto>
+
+    @PUT("savings-goals/{id}")
+    suspend fun updateSavingsGoal(
+        @Path("id") id: String,
+        @Body request: UpdateSavingsGoalRequest
+    ): ApiResponse<SavingsGoalDto>
+
+    @DELETE("savings-goals/{id}")
+    suspend fun deleteSavingsGoal(@Path("id") id: String): ApiResponse<Unit?>
+
+    @POST("savings-goals/{id}/contributions")
+    suspend fun addSavingsContribution(
+        @Path("id") goalId: String,
+        @Body request: CreateContributionRequest
+    ): ApiResponse<ContributionMutationDataDto>
+
+    @PUT("savings-goals/{id}/contributions/{cid}")
+    suspend fun updateSavingsContribution(
+        @Path("id") goalId: String,
+        @Path("cid") contributionId: String,
+        @Body request: UpdateContributionRequest
+    ): ApiResponse<ContributionMutationDataDto>
+
+    @DELETE("savings-goals/{id}/contributions/{cid}")
+    suspend fun deleteSavingsContribution(
+        @Path("id") goalId: String,
+        @Path("cid") contributionId: String
+    ): ApiResponse<ContributionMutationDataDto>
 }

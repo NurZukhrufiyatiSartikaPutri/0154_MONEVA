@@ -15,6 +15,11 @@ data class LoginRequest(
     val password: String
 )
 
+data class ChangePasswordRequest(
+    val oldPassword: String,
+    val newPassword: String
+)
+
 data class LoginResponseData(
     val token: String,
     val tokenType: String = "Bearer",

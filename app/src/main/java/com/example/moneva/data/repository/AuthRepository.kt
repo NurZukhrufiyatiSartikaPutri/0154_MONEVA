@@ -5,6 +5,7 @@ import com.example.moneva.core.network.ApiResult
 import com.example.moneva.core.session.SessionManager
 import com.example.moneva.core.session.UserSession
 import com.example.moneva.data.remote.MonevaApiService
+import com.example.moneva.data.remote.dto.ChangePasswordRequest
 import com.example.moneva.data.remote.dto.LoginRequest
 import com.example.moneva.data.remote.dto.RegisterRequest
 import com.example.moneva.data.remote.dto.UserDto
@@ -51,6 +52,21 @@ class AuthRepository(
                 ApiResult.Success(session, response.message)
             } else {
                 ApiResult.Error(message = response.message.ifBlank { "Email atau kata sandi salah." })
+            }
+        } catch (e: Exception) {
+            ApiErrorParser.fromThrowable(e)
+        }
+    }
+
+    suspend fun changePassword(oldPassword: String, newPassword: String): ApiResult<Unit> {
+        return try {
+            val response = apiService.changePassword(
+                ChangePasswordRequest(oldPassword = oldPassword, newPassword = newPassword)
+            )
+            if (response.success) {
+                ApiResult.Success(Unit, response.message)
+            } else {
+                ApiResult.Error(message = response.message.ifBlank { "Gagal mengubah kata sandi." })
             }
         } catch (e: Exception) {
             ApiErrorParser.fromThrowable(e)
