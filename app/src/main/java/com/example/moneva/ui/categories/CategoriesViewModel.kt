@@ -23,6 +23,7 @@ data class CategoryInUsePrompt(
 data class CategoriesUiState(
     val isLoading: Boolean = true,
     val isSubmitting: Boolean = false,
+    val searchQuery: String = "",
     val expenseCategories: List<CategoryDto> = emptyList(),
     val incomeCategories: List<CategoryDto> = emptyList(),
     val errorMessage: String? = null,
@@ -31,7 +32,18 @@ data class CategoriesUiState(
     val formGeneralError: String? = null,
     val closeFormSignal: Int = 0,
     val inUsePrompt: CategoryInUsePrompt? = null
-)
+) {
+    val filteredExpenseCategories: List<CategoryDto>
+        get() = filterByQuery(expenseCategories)
+
+    val filteredIncomeCategories: List<CategoryDto>
+        get() = filterByQuery(incomeCategories)
+
+    private fun filterByQuery(items: List<CategoryDto>): List<CategoryDto> {
+        val q = searchQuery.trim().lowercase()
+        return if (q.isEmpty()) items else items.filter { it.name.lowercase().contains(q) }
+    }
+}
 
 class CategoriesViewModel(
     private val categoryRepository: CategoryRepository,
@@ -74,6 +86,10 @@ class CategoriesViewModel(
                 }
             }
         }
+    }
+
+    fun onSearchChange(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
     }
 
     fun clearFormErrors() {

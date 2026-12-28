@@ -23,8 +23,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -97,7 +99,7 @@ fun CategoriesScreen(
     }
 
     val activeType = if (selectedTab == 0) "EXPENSE" else "INCOME"
-    val activeList = if (selectedTab == 0) state.expenseCategories else state.incomeCategories
+    val activeList = if (selectedTab == 0) state.filteredExpenseCategories else state.filteredIncomeCategories
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -144,6 +146,25 @@ fun CategoriesScreen(
                 Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Pemasukan") })
             }
 
+            OutlinedTextField(
+                value = state.searchQuery,
+                onValueChange = viewModel::onSearchChange,
+                placeholder = { Text("Cari kategori...") },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (state.searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { viewModel.onSearchChange("") }) {
+                            Icon(Icons.Outlined.Close, contentDescription = "Bersihkan pencarian")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 10.dp)
+            )
+
             when {
                 state.isLoading -> LoadingView("Memuat daftar kategori...")
                 state.errorMessage != null && activeList.isEmpty() -> ErrorStateView(
@@ -155,8 +176,12 @@ fun CategoriesScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     EmptyStateView(
-                        title = "Belum ada kategori",
-                        subtitle = "Ketuk tombol + untuk menambahkan kategori baru."
+                        title = if (state.searchQuery.isNotBlank()) "Kategori tidak ditemukan" else "Belum ada kategori",
+                        subtitle = if (state.searchQuery.isNotBlank()) {
+                            "Tidak ada kategori yang cocok dengan \"${state.searchQuery}\"."
+                        } else {
+                            "Ketuk tombol + untuk menambahkan kategori baru."
+                        }
                     )
                 }
                 else -> {
