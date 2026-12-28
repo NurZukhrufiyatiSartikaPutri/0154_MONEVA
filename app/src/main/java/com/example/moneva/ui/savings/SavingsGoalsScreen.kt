@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Savings
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -150,6 +151,25 @@ fun SavingsGoalsScreen(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
             )
 
+            OutlinedTextField(
+                value = state.searchQuery,
+                onValueChange = viewModel::onSearchChange,
+                placeholder = { Text("Cari target tabungan...") },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (state.searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { viewModel.onSearchChange("") }) {
+                            Icon(Icons.Outlined.Close, contentDescription = "Bersihkan pencarian")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+            )
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -181,8 +201,18 @@ fun SavingsGoalsScreen(
                     contentAlignment = Alignment.Center
                 ) {
                     EmptyStateView(
-                        title = if (state.filterLabel == "Semua") "Belum ada target tabungan" else "Tidak ada target berstatus ${state.filterLabel}",
-                        subtitle = "Ketuk tombol + untuk membuat target tabungan baru.",
+                        title = if (state.searchQuery.isNotBlank()) {
+                            "Target tabungan tidak ditemukan"
+                        } else if (state.filterLabel == "Semua") {
+                            "Belum ada target tabungan"
+                        } else {
+                            "Tidak ada target berstatus ${state.filterLabel}"
+                        },
+                        subtitle = if (state.searchQuery.isNotBlank()) {
+                            "Tidak ada target yang cocok dengan \"${state.searchQuery}\"."
+                        } else {
+                            "Ketuk tombol + untuk membuat target tabungan baru."
+                        },
                         icon = Icons.Outlined.Savings
                     )
                 }

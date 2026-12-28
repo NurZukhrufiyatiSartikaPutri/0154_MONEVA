@@ -19,6 +19,7 @@ data class SavingsGoalsUiState(
     val isLoading: Boolean = true,
     val isSubmitting: Boolean = false,
     val filterLabel: String = "Semua", // Semua, Berjalan, Tercapai, Terlambat
+    val searchQuery: String = "",
     val goals: List<SavingsGoalDto> = emptyList(),
     val errorMessage: String? = null,
     val message: String? = null,
@@ -30,11 +31,15 @@ data class SavingsGoalsUiState(
     val closeFormSignal: Int = 0
 ) {
     val filteredGoals: List<SavingsGoalDto>
-        get() = when (filterLabel) {
-            "Berjalan" -> goals.filter { it.status == "Berjalan" }
-            "Tercapai" -> goals.filter { it.status == "Tercapai" }
-            "Terlambat" -> goals.filter { it.isOverdue || it.statusLabel == "Terlambat" }
-            else -> goals
+        get() {
+            val byStatus = when (filterLabel) {
+                "Berjalan" -> goals.filter { it.status == "Berjalan" }
+                "Tercapai" -> goals.filter { it.status == "Tercapai" }
+                "Terlambat" -> goals.filter { it.isOverdue || it.statusLabel == "Terlambat" }
+                else -> goals
+            }
+            val q = searchQuery.trim().lowercase()
+            return if (q.isEmpty()) byStatus else byStatus.filter { it.name.lowercase().contains(q) }
         }
 }
 
@@ -75,6 +80,10 @@ class SavingsGoalsViewModel(
 
     fun selectFilter(label: String) {
         _uiState.update { it.copy(filterLabel = label) }
+    }
+
+    fun onSearchChange(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
     }
 
     fun clearFormErrors() {
