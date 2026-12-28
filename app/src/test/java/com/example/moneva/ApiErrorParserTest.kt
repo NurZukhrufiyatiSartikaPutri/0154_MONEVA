@@ -1,6 +1,9 @@
 package com.example.moneva
 
 import com.example.moneva.core.network.ApiErrorParser
+import com.example.moneva.data.remote.dto.LoginResponseData
+import com.example.moneva.data.remote.dto.RefreshTokenRequest
+import com.google.gson.Gson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Test
@@ -97,5 +100,38 @@ class ApiErrorParserTest {
         val empty = ApiErrorParser.parseErrorBody(404, null)
         assertEquals(404, empty.statusCode)
         assertEquals("Data tidak ditemukan.", empty.message)
+    }
+
+    @Test
+    fun parseErrorBody_andRefreshTokenDto_handleRefreshFlow() {
+        val errorJson = """
+            {
+              "success": false,
+              "message": "Refresh token telah berakhir, silakan login kembali",
+              "code": "REFRESH_TOKEN_EXPIRED"
+            }
+        """.trimIndent()
+        val parsedError = ApiErrorParser.parseErrorBody(401, errorJson)
+        assertEquals(401, parsedError.statusCode)
+        assertEquals("REFRESH_TOKEN_EXPIRED", parsedError.code)
+
+        val gson = Gson()
+        val reqJson = gson.toJson(RefreshTokenRequest("rt-123"))
+        assertEquals("{\"refreshToken\":\"rt-123\"}", reqJson)
+
+        val loginJson = """
+            {
+              "token": "acc-abc",
+              "refreshToken": "ref-xyz",
+              "tokenType": "Bearer",
+              "expiresIn": "7d",
+              "refreshExpiresIn": "30d",
+              "user": { "id": "u1", "name": "Nur", "email": "nur@example.com" }
+            }
+        """.trimIndent()
+        val loginData = gson.fromJson(loginJson, LoginResponseData::class.java)
+        assertEquals("acc-abc", loginData.token)
+        assertEquals("ref-xyz", loginData.refreshToken)
+        assertEquals("30d", loginData.refreshExpiresIn)
     }
 }
