@@ -17,6 +17,7 @@ import kotlinx.coroutines.launch
 
 data class TransfersUiState(
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
     val items: List<TransferDto> = emptyList(),
     val page: Int = 1,
@@ -64,7 +65,11 @@ class TransfersViewModel(
         viewModelScope.launch {
             _uiState.update {
                 if (resetPage) {
-                    it.copy(isLoading = it.items.isEmpty(), errorMessage = null)
+                    it.copy(
+                        isLoading = it.items.isEmpty(),
+                        isRefreshing = it.items.isNotEmpty(),
+                        errorMessage = null
+                    )
                 } else {
                     it.copy(isLoadingMore = true, errorMessage = null)
                 }
@@ -81,6 +86,7 @@ class TransfersViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
+                            isRefreshing = false,
                             isLoadingMore = false,
                             items = if (resetPage) pageData.items else it.items + pageData.items,
                             page = pageData.pagination.page,
@@ -92,7 +98,12 @@ class TransfersViewModel(
                 }
                 is ApiResult.Error -> {
                     _uiState.update {
-                        it.copy(isLoading = false, isLoadingMore = false, errorMessage = result.message)
+                        it.copy(
+                            isLoading = false,
+                            isRefreshing = false,
+                            isLoadingMore = false,
+                            errorMessage = result.message
+                        )
                     }
                 }
             }

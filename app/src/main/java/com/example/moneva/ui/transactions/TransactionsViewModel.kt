@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.moneva.core.network.ApiResult
 import com.example.moneva.core.network.DataRefreshBus
+import com.example.moneva.core.util.DateFormatter
 import com.example.moneva.data.remote.dto.BudgetAlertDto
 import com.example.moneva.data.remote.dto.CategoryDto
 import com.example.moneva.data.remote.dto.MoneySourceDto
@@ -18,8 +19,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+enum class TransactionDatePreset(val label: String) {
+    ALL("Semua Tanggal"),
+    LAST_7_DAYS("7 Hari"),
+    THIS_MONTH("Bulan Ini"),
+    CUSTOM("Kustom")
+}
+
 data class TransactionsUiState(
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val isLoadingMore: Boolean = false,
     val items: List<TransactionDto> = emptyList(),
     val page: Int = 1,
@@ -29,6 +38,9 @@ data class TransactionsUiState(
     val selectedType: String? = null, // null = Semua, INCOME, EXPENSE
     val selectedSource: MoneySourceDto? = null,
     val selectedCategory: CategoryDto? = null,
+    val datePreset: TransactionDatePreset = TransactionDatePreset.ALL,
+    val fromDate: String? = null,
+    val toDate: String? = null,
     val availableSources: List<MoneySourceDto> = emptyList(),
     val availableCategories: List<CategoryDto> = emptyList(),
     val errorMessage: String? = null,
@@ -36,7 +48,13 @@ data class TransactionsUiState(
     val budgetAlert: BudgetAlertDto? = null
 ) {
     val hasActiveFilter: Boolean
-        get() = selectedType != null || selectedSource != null || selectedCategory != null || searchQuery.isNotBlank()
+        get() = selectedType != null ||
+            selectedSource != null ||
+            selectedCategory != null ||
+            searchQuery.isNotBlank() ||
+            datePreset != TransactionDatePreset.ALL ||
+            fromDate != null ||
+            toDate != null
 }
 
 class TransactionsViewModel(
@@ -80,7 +98,11 @@ class TransactionsViewModel(
         viewModelScope.launch {
             _uiState.update {
                 if (resetPage) {
-                    it.copy(isLoading = it.items.isEmpty(), errorMessage = null)
+                    it.copy(
+                        isLoading = it.items.isEmpty(),
+                        isRefreshing = it.items.isNotEmpty(),
+                        errorMessage = null
+                    )
                 } else {
                     it.copy(isLoadingMore = true, errorMessage = null)
                 }
@@ -88,6 +110,8 @@ class TransactionsViewModel(
 
             when (
                 val result = transactionRepository.getTransactions(
+                    from = state.fromDate,
+                    to = state.toDate,
                     sourceId = state.selectedSource?.id,
                     categoryId = state.selectedCategory?.id,
                     type = state.selectedType,
@@ -101,6 +125,7 @@ class TransactionsViewModel(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
+                            isRefreshing = false,
                             isLoadingMore = false,
                             items = if (resetPage) pageData.items else it.items + pageData.items,
                             page = pageData.pagination.page,
@@ -112,7 +137,12 @@ class TransactionsViewModel(
                 }
                 is ApiResult.Error -> {
                     _uiState.update {
-                        it.copy(isLoading = false, isLoadingMore = false, errorMessage = result.message)
+                        it.copy(
+                            isLoading = false,
+                            isRefreshing = false,
+                            isLoadingMore = false,
+                            errorMessage = result.message
+                        )
                     }
                 }
             }
@@ -145,9 +175,61 @@ class TransactionsViewModel(
         loadTransactions(resetPage = true)
     }
 
+    fun selectDatePreset(preset: TransactionDatePreset) {
+        val currentMonth = DateFormatter.currentMonthIso()
+        _uiState.update { state ->
+            when (preset) {
+                TransactionDatePreset.ALL -> state.copy(
+                    datePreset = preset,
+                    fromDate = null,
+                    toDate = null
+                )
+                TransactionDatePreset.LAST_7_DAYS -> state.copy(
+                    datePreset = preset,
+                    fromDate = DateFormatter.daysAgoIso(6),
+                    toDate = DateFormatter.todayIso()
+                )
+                TransactionDatePreset.THIS_MONTH -> state.copy(
+                    datePreset = preset,
+                    fromDate = DateFormatter.firstOfMonthIso(currentMonth),
+                    toDate = DateFormatter.lastOfMonthIso(currentMonth)
+                )
+                TransactionDatePreset.CUSTOM -> state.copy(
+                    datePreset = preset,
+                    fromDate = state.fromDate ?: DateFormatter.firstOfMonthIso(currentMonth),
+                    toDate = state.toDate ?: DateFormatter.todayIso()
+                )
+            }
+        }
+        loadTransactions(resetPage = true)
+    }
+
+    fun applyCustomDateRange(from: String, to: String) {
+        if (from > to) {
+            _uiState.update { it.copy(message = "Tanggal awal tidak boleh setelah tanggal akhir") }
+            return
+        }
+        _uiState.update {
+            it.copy(
+                datePreset = TransactionDatePreset.CUSTOM,
+                fromDate = from,
+                toDate = to
+            )
+        }
+        loadTransactions(resetPage = true)
+    }
+
     fun resetFilters() {
         _uiState.update {
-            it.copy(searchQuery = "", selectedType = null, selectedSource = null, selectedCategory = null)
+            it.copy(
+                searchQuery = "",
+                selectedType = null,
+                selectedSource = null,
+                selectedCategory = null,
+                datePreset = TransactionDatePreset.ALL,
+                fromDate = null,
+                toDate = null
+            )
         }
         loadTransactions(resetPage = true)
     }

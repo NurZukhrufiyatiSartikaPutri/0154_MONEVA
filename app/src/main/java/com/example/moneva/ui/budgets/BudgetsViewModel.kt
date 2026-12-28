@@ -20,6 +20,7 @@ import kotlinx.coroutines.launch
 data class BudgetsUiState(
     val selectedMonth: String = DateFormatter.currentMonthIso(),
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val isSubmitting: Boolean = false,
     val budgets: List<BudgetDto> = emptyList(),
     val expenseCategories: List<CategoryDto> = emptyList(),
@@ -66,19 +67,26 @@ class BudgetsViewModel(
         viewModelScope.launch {
             _uiState.update {
                 if (initial && it.budgets.isEmpty()) {
-                    it.copy(isLoading = true, errorMessage = null)
+                    it.copy(isLoading = true, isRefreshing = false, errorMessage = null)
                 } else {
-                    it.copy(errorMessage = null)
+                    it.copy(isRefreshing = true, errorMessage = null)
                 }
             }
             when (val result = budgetRepository.getBudgets(month)) {
                 is ApiResult.Success -> {
                     _uiState.update {
-                        it.copy(isLoading = false, budgets = result.data.budgets, errorMessage = null)
+                        it.copy(
+                            isLoading = false,
+                            isRefreshing = false,
+                            budgets = result.data.budgets,
+                            errorMessage = null
+                        )
                     }
                 }
                 is ApiResult.Error -> {
-                    _uiState.update { it.copy(isLoading = false, errorMessage = result.message) }
+                    _uiState.update {
+                        it.copy(isLoading = false, isRefreshing = false, errorMessage = result.message)
+                    }
                 }
             }
         }
@@ -92,6 +100,14 @@ class BudgetsViewModel(
     fun nextMonth() {
         _uiState.update { it.copy(selectedMonth = DateFormatter.shiftMonth(it.selectedMonth, 1)) }
         loadBudgets(initial = false)
+    }
+
+    fun jumpToCurrentMonth() {
+        val current = DateFormatter.currentMonthIso()
+        if (_uiState.value.selectedMonth != current) {
+            _uiState.update { it.copy(selectedMonth = current) }
+            loadBudgets(initial = false)
+        }
     }
 
     fun clearFormErrors() {

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -15,9 +16,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.AccountBalance
@@ -62,6 +65,7 @@ import com.example.moneva.core.util.CurrencyFormatter
 import com.example.moneva.data.remote.dto.MoneySourceDto
 import com.example.moneva.ui.components.EmptyStateView
 import com.example.moneva.ui.components.ErrorStateView
+import com.example.moneva.ui.components.InlineErrorBanner
 import com.example.moneva.ui.components.LoadingView
 import com.example.moneva.ui.components.StatusBadge
 import com.example.moneva.ui.theme.ExpenseRed
@@ -96,8 +100,10 @@ fun SourcesScreen(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             TopAppBar(
+                windowInsets = WindowInsets(0, 0, 0, 0),
                 title = { Text("Sumber Uang") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
@@ -141,6 +147,15 @@ fun SourcesScreen(
                         contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 88.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
+                        if (state.errorMessage != null) {
+                            item {
+                                InlineErrorBanner(
+                                    message = state.errorMessage.orEmpty(),
+                                    onRetry = { viewModel.loadSources(initial = false) }
+                                )
+                            }
+                        }
+
                         item {
                             Card(
                                 shape = RoundedCornerShape(16.dp),
@@ -386,7 +401,10 @@ private fun SourceFormDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "Tambah Sumber Uang" else "Ubah Sumber Uang") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 if (!generalError.isNullOrBlank()) {
                     Text(
                         text = generalError,

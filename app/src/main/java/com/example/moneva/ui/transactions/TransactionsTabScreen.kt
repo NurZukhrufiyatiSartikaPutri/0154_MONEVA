@@ -1,6 +1,7 @@
 package com.example.moneva.ui.transactions
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,15 +27,18 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
@@ -46,6 +50,7 @@ import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,8 +71,10 @@ import com.example.moneva.core.util.DateFormatter
 import com.example.moneva.data.remote.dto.TransactionDto
 import com.example.moneva.data.remote.dto.TransferDto
 import com.example.moneva.ui.components.BudgetAlertDialog
+import com.example.moneva.ui.components.DatePickerModal
 import com.example.moneva.ui.components.EmptyStateView
 import com.example.moneva.ui.components.ErrorStateView
+import com.example.moneva.ui.components.InlineErrorBanner
 import com.example.moneva.ui.components.LoadingView
 import com.example.moneva.ui.components.SelectionDialog
 import com.example.moneva.ui.components.StatusBadge
@@ -146,6 +153,8 @@ fun TransactionsTabScreen(
                     onSelectType = transactionsViewModel::selectType,
                     onSelectSource = transactionsViewModel::selectSource,
                     onSelectCategory = transactionsViewModel::selectCategory,
+                    onSelectDatePreset = transactionsViewModel::selectDatePreset,
+                    onApplyCustomDateRange = transactionsViewModel::applyCustomDateRange,
                     onResetFilters = transactionsViewModel::resetFilters,
                     onLoadMore = { transactionsViewModel.loadTransactions(resetPage = false) },
                     onRetry = { transactionsViewModel.loadTransactions(resetPage = true) },
@@ -194,6 +203,7 @@ fun TransactionsTabScreen(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TransactionsListContent(
     state: TransactionsUiState,
@@ -202,6 +212,8 @@ private fun TransactionsListContent(
     onSelectType: (String?) -> Unit,
     onSelectSource: (com.example.moneva.data.remote.dto.MoneySourceDto?) -> Unit,
     onSelectCategory: (com.example.moneva.data.remote.dto.CategoryDto?) -> Unit,
+    onSelectDatePreset: (TransactionDatePreset) -> Unit,
+    onApplyCustomDateRange: (String, String) -> Unit,
     onResetFilters: () -> Unit,
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
@@ -211,6 +223,7 @@ private fun TransactionsListContent(
 ) {
     var showSourceFilter by remember { mutableStateOf(false) }
     var showCategoryFilter by remember { mutableStateOf(false) }
+    var showDateFilter by remember { mutableStateOf(false) }
     var deletingItem by remember { mutableStateOf<TransactionDto?>(null) }
 
     Column(modifier = Modifier.fillMaxSize()) {
@@ -273,6 +286,27 @@ private fun TransactionsListContent(
                 onClick = { showCategoryFilter = true },
                 label = { Text(state.selectedCategory?.name ?: "Kategori") }
             )
+            val dateChipLabel = if (
+                state.datePreset == TransactionDatePreset.CUSTOM &&
+                state.fromDate != null &&
+                state.toDate != null
+            ) {
+                "${DateFormatter.formatShortDate(state.fromDate)} - ${DateFormatter.formatShortDate(state.toDate)}"
+            } else {
+                state.datePreset.label
+            }
+            FilterChip(
+                selected = state.datePreset != TransactionDatePreset.ALL,
+                onClick = { showDateFilter = true },
+                leadingIcon = {
+                    Icon(
+                        imageVector = Icons.Outlined.CalendarToday,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                },
+                label = { Text(dateChipLabel) }
+            )
             if (state.hasActiveFilter) {
                 TextButton(onClick = onResetFilters) {
                     Text("Reset")
@@ -300,43 +334,67 @@ private fun TransactionsListContent(
                 )
             }
             else -> {
-                LazyColumn(
-                    contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 88.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                PullToRefreshBox(
+                    isRefreshing = state.isRefreshing,
+                    onRefresh = onRetry,
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    items(state.items, key = { it.id }) { trx ->
-                        TransactionRowCard(
-                            trx = trx,
-                            onEdit = {
-                                if (trx.transferId != null) {
-                                    onShowMessage("Transaksi biaya admin dikelola melalui tab Transfer.")
-                                } else {
-                                    onEdit(trx)
-                                }
-                            },
-                            onDelete = {
-                                if (trx.transferId != null) {
-                                    onShowMessage("Transaksi biaya admin dikelola melalui tab Transfer.")
-                                } else {
-                                    deletingItem = trx
-                                }
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 88.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (state.errorMessage != null) {
+                            item {
+                                InlineErrorBanner(
+                                    message = state.errorMessage,
+                                    onRetry = onRetry
+                                )
                             }
-                        )
-                    }
+                        }
 
-                    if (state.page < state.totalPages) {
                         item {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 8.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (state.isLoadingMore) {
-                                    CircularProgressIndicator(modifier = Modifier.size(28.dp))
-                                } else {
-                                    OutlinedButton(onClick = onLoadMore, shape = RoundedCornerShape(12.dp)) {
-                                        Text("Muat Lebih Banyak")
+                            Text(
+                                text = "Menampilkan ${state.items.size} dari ${state.totalItems} transaksi",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        items(state.items, key = { it.id }) { trx ->
+                            TransactionRowCard(
+                                trx = trx,
+                                onEdit = {
+                                    if (trx.transferId != null) {
+                                        onShowMessage("Transaksi biaya admin dikelola melalui tab Transfer.")
+                                    } else {
+                                        onEdit(trx)
+                                    }
+                                },
+                                onDelete = {
+                                    if (trx.transferId != null) {
+                                        onShowMessage("Transaksi biaya admin dikelola melalui tab Transfer.")
+                                    } else {
+                                        deletingItem = trx
+                                    }
+                                }
+                            )
+                        }
+
+                        if (state.page < state.totalPages) {
+                            item {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (state.isLoadingMore) {
+                                        CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                                    } else {
+                                        OutlinedButton(onClick = onLoadMore, shape = RoundedCornerShape(12.dp)) {
+                                            Text("Muat Lebih Banyak")
+                                        }
                                     }
                                 }
                             }
@@ -379,6 +437,23 @@ private fun TransactionsListContent(
             onSelectNone = { onSelectCategory(null) },
             onSelect = { onSelectCategory(it) },
             onDismiss = { showCategoryFilter = false }
+        )
+    }
+
+    if (showDateFilter) {
+        TransactionDateFilterDialog(
+            currentPreset = state.datePreset,
+            currentFromDate = state.fromDate,
+            currentToDate = state.toDate,
+            onSelectPreset = { preset ->
+                showDateFilter = false
+                onSelectDatePreset(preset)
+            },
+            onApplyCustomRange = { from, to ->
+                showDateFilter = false
+                onApplyCustomDateRange(from, to)
+            },
+            onDismiss = { showDateFilter = false }
         )
     }
 
@@ -509,6 +584,7 @@ private fun TransactionRowCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TransfersListContent(
     state: com.example.moneva.ui.transfers.TransfersUiState,
@@ -560,31 +636,55 @@ private fun TransfersListContent(
                 )
             }
             else -> {
-                LazyColumn(
-                    contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 88.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                PullToRefreshBox(
+                    isRefreshing = state.isRefreshing,
+                    onRefresh = onRetry,
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    items(state.items, key = { it.id }) { transfer ->
-                        TransferRowCard(
-                            transfer = transfer,
-                            onEdit = { onEdit(transfer) },
-                            onDelete = { deletingItem = transfer }
-                        )
-                    }
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp, 8.dp, 16.dp, 88.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        if (state.errorMessage != null) {
+                            item {
+                                InlineErrorBanner(
+                                    message = state.errorMessage,
+                                    onRetry = onRetry
+                                )
+                            }
+                        }
 
-                    if (state.page < state.totalPages) {
                         item {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 8.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (state.isLoadingMore) {
-                                    CircularProgressIndicator(modifier = Modifier.size(28.dp))
-                                } else {
-                                    OutlinedButton(onClick = onLoadMore, shape = RoundedCornerShape(12.dp)) {
-                                        Text("Muat Lebih Banyak")
+                            Text(
+                                text = "Menampilkan ${state.items.size} dari ${state.totalItems} transfer",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+
+                        items(state.items, key = { it.id }) { transfer ->
+                            TransferRowCard(
+                                transfer = transfer,
+                                onEdit = { onEdit(transfer) },
+                                onDelete = { deletingItem = transfer }
+                            )
+                        }
+
+                        if (state.page < state.totalPages) {
+                            item {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 8.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (state.isLoadingMore) {
+                                        CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                                    } else {
+                                        OutlinedButton(onClick = onLoadMore, shape = RoundedCornerShape(12.dp)) {
+                                            Text("Muat Lebih Banyak")
+                                        }
                                     }
                                 }
                             }
@@ -672,7 +772,8 @@ private fun TransferRowCard(
                             text = transfer.fromSource?.name.orEmpty(),
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Icon(
@@ -686,7 +787,8 @@ private fun TransferRowCard(
                             text = transfer.toSource?.name.orEmpty(),
                             style = MaterialTheme.typography.titleMedium,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
                         )
                     }
                     Text(
@@ -740,5 +842,128 @@ private fun TransferRowCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun TransactionDateFilterDialog(
+    currentPreset: TransactionDatePreset,
+    currentFromDate: String?,
+    currentToDate: String?,
+    onSelectPreset: (TransactionDatePreset) -> Unit,
+    onApplyCustomRange: (from: String, to: String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val currentMonth = DateFormatter.currentMonthIso()
+    var customFrom by remember {
+        mutableStateOf(currentFromDate ?: DateFormatter.firstOfMonthIso(currentMonth))
+    }
+    var customTo by remember {
+        mutableStateOf(currentToDate ?: DateFormatter.todayIso())
+    }
+    var showFromPicker by remember { mutableStateOf(false) }
+    var showToPicker by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Filter Periode Transaksi") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    listOf(
+                        TransactionDatePreset.ALL,
+                        TransactionDatePreset.LAST_7_DAYS,
+                        TransactionDatePreset.THIS_MONTH
+                    ).forEach { preset ->
+                        FilterChip(
+                            selected = currentPreset == preset,
+                            onClick = { onSelectPreset(preset) },
+                            label = { Text(preset.label) }
+                        )
+                    }
+                }
+
+                Text(
+                    text = "Atau pilih rentang tanggal kustom:",
+                    style = MaterialTheme.typography.labelLarge
+                )
+
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = DateFormatter.formatShortDate(customFrom),
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Dari Tanggal") },
+                        trailingIcon = { Icon(Icons.Outlined.CalendarToday, contentDescription = null) },
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clickable { showFromPicker = true }
+                    )
+                }
+
+                Box(modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = DateFormatter.formatShortDate(customTo),
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Sampai Tanggal") },
+                        trailingIcon = { Icon(Icons.Outlined.CalendarToday, contentDescription = null) },
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .matchParentSize()
+                            .clickable { showToPicker = true }
+                    )
+                }
+
+                if (customFrom > customTo) {
+                    Text(
+                        text = "Tanggal awal tidak boleh setelah tanggal akhir.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onApplyCustomRange(customFrom, customTo) },
+                enabled = customFrom <= customTo
+            ) {
+                Text("Terapkan")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Tutup")
+            }
+        }
+    )
+
+    if (showFromPicker) {
+        DatePickerModal(
+            initialIsoDate = customFrom,
+            onDateSelected = { customFrom = it },
+            onDismiss = { showFromPicker = false }
+        )
+    }
+
+    if (showToPicker) {
+        DatePickerModal(
+            initialIsoDate = customTo,
+            onDateSelected = { customTo = it },
+            onDismiss = { showToPicker = false }
+        )
     }
 }

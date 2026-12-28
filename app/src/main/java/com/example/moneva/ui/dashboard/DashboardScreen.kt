@@ -31,13 +31,15 @@ import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -47,6 +49,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -58,6 +61,7 @@ import com.example.moneva.data.remote.dto.SavingsGoalDto
 import com.example.moneva.data.remote.dto.TransactionDto
 import com.example.moneva.ui.components.EmptyStateView
 import com.example.moneva.ui.components.ErrorStateView
+import com.example.moneva.ui.components.InlineErrorBanner
 import com.example.moneva.ui.components.LoadingView
 import com.example.moneva.ui.components.StatusBadge
 import com.example.moneva.ui.theme.ExpenseRed
@@ -71,6 +75,7 @@ import com.example.moneva.ui.theme.TealPrimaryDark
 import com.example.moneva.ui.theme.WarningAmber
 import com.example.moneva.ui.theme.WarningAmberContainer
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DashboardScreen(
     viewModel: DashboardViewModel,
@@ -92,129 +97,154 @@ fun DashboardScreen(
         )
         else -> {
             val dashboard = state.dashboard ?: return
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.background),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+            PullToRefreshBox(
+                isRefreshing = state.isRefreshing,
+                onRefresh = { viewModel.loadDashboard(initial = false) },
+                modifier = Modifier.fillMaxSize()
             ) {
-                item {
-                    DashboardHeader(
-                        userName = state.userName,
-                        onRefresh = { viewModel.loadDashboard() }
-                    )
-                }
-
-                item {
-                    TotalBalanceCard(
-                        totalBalance = dashboard.totalBalance,
-                        month = dashboard.monthlySummary.month,
-                        totalIncome = dashboard.monthlySummary.totalIncome,
-                        totalExpense = dashboard.monthlySummary.totalExpense,
-                        netCashflow = dashboard.monthlySummary.netCashflow,
-                        onQuickAddTransaction = onQuickAddTransaction,
-                        onQuickTransfer = onQuickTransfer,
-                        onOpenSources = onOpenSources
-                    )
-                }
-
-                item {
-                    SectionHeader(
-                        title = "Sumber Uang Aktif",
-                        actionLabel = "Lihat Semua",
-                        onAction = onOpenSources
-                    )
-                }
-
-                if (dashboard.sources.isEmpty()) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.background),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
                     item {
-                        Card(
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                        ) {
-                            EmptyStateView(
-                                title = "Belum ada sumber uang",
-                                subtitle = "Tambahkan rekening bank, e-wallet, atau uang tunai untuk mulai mencatat."
+                        DashboardHeader(
+                            userName = state.userName,
+                            onRefresh = { viewModel.loadDashboard(initial = false) }
+                        )
+                    }
+
+                    if (state.errorMessage != null) {
+                        item {
+                            InlineErrorBanner(
+                                message = state.errorMessage.orEmpty(),
+                                onRetry = { viewModel.loadDashboard(initial = false) }
                             )
                         }
                     }
-                } else {
-                    items(dashboard.sources.take(4), key = { it.id }) { source ->
-                        MoneySourceItemCard(source = source)
-                    }
-                }
 
-                if (dashboard.budgetAlerts.isNotEmpty()) {
+                    item {
+                        TotalBalanceCard(
+                            totalBalance = dashboard.totalBalance,
+                            month = dashboard.monthlySummary.month,
+                            totalIncome = dashboard.monthlySummary.totalIncome,
+                            totalExpense = dashboard.monthlySummary.totalExpense,
+                            netCashflow = dashboard.monthlySummary.netCashflow,
+                            onQuickAddTransaction = onQuickAddTransaction,
+                            onQuickTransfer = onQuickTransfer,
+                            onOpenSources = onOpenSources,
+                            onOpenSavingsGoals = onOpenSavingsGoals
+                        )
+                    }
+
                     item {
                         SectionHeader(
-                            title = "Peringatan Anggaran",
-                            actionLabel = "Kelola",
-                            onAction = onOpenBudgets
+                            title = "Sumber Uang Aktif",
+                            actionLabel = "Lihat Semua",
+                            onAction = onOpenSources
                         )
                     }
-                    items(dashboard.budgetAlerts, key = { it.id }) { budget ->
-                        BudgetAlertCard(budget = budget)
-                    }
-                }
 
-                item {
-                    SectionHeader(
-                        title = "Target Tabungan Berjalan",
-                        actionLabel = "Lihat Semua",
-                        onAction = onOpenSavingsGoals
-                    )
-                }
-
-                if (dashboard.activeSavingsGoals.isEmpty()) {
-                    item {
-                        Card(
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                        ) {
-                            EmptyStateView(
-                                title = "Belum ada target tabungan berjalan",
-                                subtitle = "Buat target tabungan untuk memantau progres impian Anda.",
-                                icon = Icons.Outlined.Savings
+                    if (dashboard.sources.isEmpty()) {
+                        item {
+                            Card(
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                            ) {
+                                EmptyStateView(
+                                    title = "Belum ada sumber uang",
+                                    subtitle = "Tambahkan rekening bank, e-wallet, atau uang tunai untuk mulai mencatat."
+                                )
+                            }
+                        }
+                    } else {
+                        items(dashboard.sources.take(4), key = { it.id }) { source ->
+                            MoneySourceItemCard(
+                                source = source,
+                                onClick = onOpenSources
                             )
                         }
                     }
-                } else {
-                    items(dashboard.activeSavingsGoals.take(3), key = { it.id }) { goal ->
-                        SavingsGoalSummaryCard(
-                            goal = goal,
-                            onClick = { onOpenSavingsGoalDetail(goal.id) }
-                        )
-                    }
-                }
 
-                item {
-                    SectionHeader(
-                        title = "Transaksi Terbaru",
-                        actionLabel = "Riwayat",
-                        onAction = onOpenTransactions
-                    )
-                }
-
-                if (dashboard.recentTransactions.isEmpty()) {
-                    item {
-                        Card(
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-                        ) {
-                            EmptyStateView(
-                                title = "Belum ada transaksi",
-                                subtitle = "Catat pemasukan atau pengeluaran pertama Anda hari ini."
+                    if (dashboard.budgetAlerts.isNotEmpty()) {
+                        item {
+                            SectionHeader(
+                                title = "Peringatan Anggaran",
+                                actionLabel = "Kelola",
+                                onAction = onOpenBudgets
+                            )
+                        }
+                        items(dashboard.budgetAlerts, key = { it.id }) { budget ->
+                            BudgetAlertCard(
+                                budget = budget,
+                                onClick = onOpenBudgets
                             )
                         }
                     }
-                } else {
-                    items(dashboard.recentTransactions, key = { it.id }) { trx ->
-                        RecentTransactionCard(trx = trx)
-                    }
-                }
 
-                item { Spacer(modifier = Modifier.height(8.dp)) }
+                    item {
+                        SectionHeader(
+                            title = "Target Tabungan Berjalan",
+                            actionLabel = "Lihat Semua",
+                            onAction = onOpenSavingsGoals
+                        )
+                    }
+
+                    if (dashboard.activeSavingsGoals.isEmpty()) {
+                        item {
+                            Card(
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                            ) {
+                                EmptyStateView(
+                                    title = "Belum ada target tabungan berjalan",
+                                    subtitle = "Buat target tabungan untuk memantau progres impian Anda.",
+                                    icon = Icons.Outlined.Savings
+                                )
+                            }
+                        }
+                    } else {
+                        items(dashboard.activeSavingsGoals.take(3), key = { it.id }) { goal ->
+                            SavingsGoalSummaryCard(
+                                goal = goal,
+                                onClick = { onOpenSavingsGoalDetail(goal.id) }
+                            )
+                        }
+                    }
+
+                    item {
+                        SectionHeader(
+                            title = "Transaksi Terbaru",
+                            actionLabel = "Riwayat",
+                            onAction = onOpenTransactions
+                        )
+                    }
+
+                    if (dashboard.recentTransactions.isEmpty()) {
+                        item {
+                            Card(
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                            ) {
+                                EmptyStateView(
+                                    title = "Belum ada transaksi",
+                                    subtitle = "Catat pemasukan atau pengeluaran pertama Anda hari ini."
+                                )
+                            }
+                        }
+                    } else {
+                        items(dashboard.recentTransactions, key = { it.id }) { trx ->
+                            RecentTransactionCard(
+                                trx = trx,
+                                onClick = onOpenTransactions
+                            )
+                        }
+                    }
+
+                    item { Spacer(modifier = Modifier.height(8.dp)) }
+                }
             }
         }
     }
@@ -263,7 +293,8 @@ private fun TotalBalanceCard(
     netCashflow: Double,
     onQuickAddTransaction: () -> Unit,
     onQuickTransfer: () -> Unit,
-    onOpenSources: () -> Unit
+    onOpenSources: () -> Unit,
+    onOpenSavingsGoals: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(
@@ -320,7 +351,7 @@ private fun TotalBalanceCard(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             QuickActionButton(
                 label = "Transaksi",
@@ -338,6 +369,12 @@ private fun TotalBalanceCard(
                 label = "Sumber",
                 icon = Icons.Outlined.AccountBalanceWallet,
                 onClick = onOpenSources,
+                modifier = Modifier.weight(1f)
+            )
+            QuickActionButton(
+                label = "Tabungan",
+                icon = Icons.Outlined.Savings,
+                onClick = onOpenSavingsGoals,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -388,15 +425,40 @@ private fun QuickActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    FilledTonalButton(
+    Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        contentPadding = PaddingValues(vertical = 10.dp, horizontal = 8.dp),
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 1.dp,
         modifier = modifier
     ) {
-        Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(modifier = Modifier.width(4.dp))
-        Text(text = label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        Column(
+            modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center
+            )
+        }
     }
 }
 
@@ -423,7 +485,10 @@ private fun SectionHeader(
 }
 
 @Composable
-private fun MoneySourceItemCard(source: MoneySourceDto) {
+private fun MoneySourceItemCard(
+    source: MoneySourceDto,
+    onClick: () -> Unit
+) {
     val (label, icon) = when (source.type) {
         "BANK" -> "Rekening Bank" to Icons.Outlined.AccountBalance
         "EWALLET" -> "E-Wallet" to Icons.Outlined.AccountBalanceWallet
@@ -432,7 +497,10 @@ private fun MoneySourceItemCard(source: MoneySourceDto) {
 
     Card(
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
     ) {
         Row(
             modifier = Modifier
@@ -476,7 +544,10 @@ private fun MoneySourceItemCard(source: MoneySourceDto) {
 }
 
 @Composable
-private fun BudgetAlertCard(budget: BudgetDto) {
+private fun BudgetAlertCard(
+    budget: BudgetDto,
+    onClick: () -> Unit
+) {
     val isExceeded = budget.status == "EXCEEDED"
     val accentColor = if (isExceeded) ExpenseRed else WarningAmber
     val containerColor = if (isExceeded) ExpenseRedContainer else WarningAmberContainer
@@ -484,7 +555,10 @@ private fun BudgetAlertCard(budget: BudgetDto) {
 
     Card(
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Row(
@@ -612,7 +686,10 @@ private fun SavingsGoalSummaryCard(
 }
 
 @Composable
-private fun RecentTransactionCard(trx: TransactionDto) {
+private fun RecentTransactionCard(
+    trx: TransactionDto,
+    onClick: () -> Unit
+) {
     val isIncome = trx.type == "INCOME"
     val color = if (isIncome) IncomeGreen else ExpenseRed
     val container = if (isIncome) IncomeGreenContainer else ExpenseRedContainer
@@ -620,7 +697,10 @@ private fun RecentTransactionCard(trx: TransactionDto) {
 
     Card(
         shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
     ) {
         Row(
             modifier = Modifier

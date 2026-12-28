@@ -22,12 +22,15 @@ import androidx.compose.material.icons.outlined.CalendarToday
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,11 +46,13 @@ import com.example.moneva.core.util.DateFormatter
 import com.example.moneva.ui.components.DatePickerModal
 import com.example.moneva.ui.components.EmptyStateView
 import com.example.moneva.ui.components.ErrorStateView
+import com.example.moneva.ui.components.InlineErrorBanner
 import com.example.moneva.ui.components.LoadingView
 import com.example.moneva.ui.components.SelectionDialog
 import com.example.moneva.ui.theme.ExpenseRed
 import com.example.moneva.ui.theme.IncomeGreen
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ReportsScreen(viewModel: ReportsViewModel) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -114,7 +119,7 @@ fun ReportsScreen(viewModel: ReportsViewModel) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(modifier = Modifier.weight(1f)) {
                         OutlinedTextField(
-                            value = state.fromDate,
+                            value = DateFormatter.formatShortDate(state.fromDate),
                             onValueChange = {},
                             readOnly = true,
                             label = { Text("Dari") },
@@ -130,7 +135,7 @@ fun ReportsScreen(viewModel: ReportsViewModel) {
                     }
                     Box(modifier = Modifier.weight(1f)) {
                         OutlinedTextField(
-                            value = state.toDate,
+                            value = DateFormatter.formatShortDate(state.toDate),
                             onValueChange = {},
                             readOnly = true,
                             label = { Text("Sampai") },
@@ -157,30 +162,59 @@ fun ReportsScreen(viewModel: ReportsViewModel) {
             }
         }
 
+        if (state.isRefreshing) {
+            LinearProgressIndicator(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp)
+            )
+        }
+
+        if (state.errorMessage != null && state.summary != null) {
+            InlineErrorBanner(
+                message = state.errorMessage.orEmpty(),
+                onRetry = { viewModel.loadReports() },
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+            )
+        }
+
         when {
             state.isLoading -> LoadingView("Menghitung laporan keuangan...")
             state.errorMessage != null && state.summary == null -> ErrorStateView(
                 message = state.errorMessage.orEmpty(),
                 onRetry = { viewModel.loadReports() }
             )
-            state.summary?.isEmpty == true -> Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center
+            state.summary?.isEmpty == true -> PullToRefreshBox(
+                isRefreshing = state.isRefreshing,
+                onRefresh = { viewModel.loadReports() },
+                modifier = Modifier.fillMaxSize()
             ) {
-                EmptyStateView(
-                    title = "Belum ada data pada periode ini",
-                    subtitle = "Periode ${DateFormatter.formatShortDate(state.fromDate)} - ${DateFormatter.formatShortDate(state.toDate)} belum memiliki catatan transaksi.",
-                    icon = Icons.Outlined.Assessment
-                )
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    item {
+                        EmptyStateView(
+                            title = "Belum ada data pada periode ini",
+                            subtitle = "Periode ${DateFormatter.formatShortDate(state.fromDate)} - ${DateFormatter.formatShortDate(state.toDate)} belum memiliki catatan transaksi.",
+                            icon = Icons.Outlined.Assessment
+                        )
+                    }
+                }
             }
             else -> {
                 val summary = state.summary ?: return
-                LazyColumn(
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                PullToRefreshBox(
+                    isRefreshing = state.isRefreshing,
+                    onRefresh = { viewModel.loadReports() },
+                    modifier = Modifier.fillMaxSize()
                 ) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
                     item {
                         Card(
                             shape = RoundedCornerShape(16.dp),
@@ -289,6 +323,7 @@ fun ReportsScreen(viewModel: ReportsViewModel) {
                 }
             }
         }
+    }
     }
 
     if (showSourcePicker) {

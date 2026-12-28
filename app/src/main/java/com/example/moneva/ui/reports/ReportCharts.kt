@@ -100,7 +100,10 @@ fun CategoryPieChart(
                     startAngle += sweep
                 }
             }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.padding(horizontal = 24.dp)
+            ) {
                 Text(
                     text = "Total",
                     style = MaterialTheme.typography.labelSmall,
@@ -111,7 +114,8 @@ fun CategoryPieChart(
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
-                    maxLines = 2
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }
@@ -186,6 +190,15 @@ fun TrendBarChart(
         ) {
             LegendItem(color = IncomeGreen, label = "Pemasukan")
             LegendItem(color = ExpenseRed, label = "Pengeluaran")
+        }
+
+        if (items.size > 8) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = "Menampilkan 8 periode terakhir dari ${items.size} periode",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
 
         Spacer(modifier = Modifier.height(12.dp))

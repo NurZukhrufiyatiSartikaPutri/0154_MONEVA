@@ -308,7 +308,10 @@ private fun ChangePasswordDialog(
         onDismissRequest = onDismiss,
         title = { Text("Ubah Kata Sandi") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 if (!generalError.isNullOrBlank()) {
                     Text(
                         text = generalError,

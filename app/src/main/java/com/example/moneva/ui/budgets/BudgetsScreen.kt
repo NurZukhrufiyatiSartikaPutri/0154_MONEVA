@@ -15,8 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
@@ -29,6 +31,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +60,7 @@ import com.example.moneva.data.remote.dto.BudgetDto
 import com.example.moneva.data.remote.dto.CategoryDto
 import com.example.moneva.ui.components.EmptyStateView
 import com.example.moneva.ui.components.ErrorStateView
+import com.example.moneva.ui.components.InlineErrorBanner
 import com.example.moneva.ui.components.LoadingView
 import com.example.moneva.ui.components.SelectionDialog
 import com.example.moneva.ui.components.StatusBadge
@@ -66,6 +71,7 @@ import com.example.moneva.ui.theme.IncomeGreenContainer
 import com.example.moneva.ui.theme.WarningAmber
 import com.example.moneva.ui.theme.WarningAmberContainer
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BudgetsScreen(
     viewModel: BudgetsViewModel,
@@ -104,6 +110,7 @@ fun BudgetsScreen(
             )
 
             // Pemilih bulan
+            val isCurrentMonth = state.selectedMonth == DateFormatter.currentMonthIso()
             Card(
                 shape = RoundedCornerShape(14.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -111,24 +118,46 @@ fun BudgetsScreen(
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    IconButton(onClick = viewModel::previousMonth) {
-                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = "Bulan sebelumnya")
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        IconButton(onClick = viewModel::previousMonth) {
+                            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = "Bulan sebelumnya")
+                        }
+                        Text(
+                            text = DateFormatter.formatMonthYear(state.selectedMonth),
+                            style = MaterialTheme.typography.titleMedium
+                        )
+                        IconButton(onClick = viewModel::nextMonth) {
+                            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = "Bulan berikutnya")
+                        }
                     }
-                    Text(
-                        text = DateFormatter.formatMonthYear(state.selectedMonth),
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    IconButton(onClick = viewModel::nextMonth) {
-                        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = "Bulan berikutnya")
+                    if (!isCurrentMonth) {
+                        TextButton(
+                            onClick = viewModel::jumpToCurrentMonth,
+                            modifier = Modifier.padding(bottom = 4.dp)
+                        ) {
+                            Text("Kembali ke Bulan Ini")
+                        }
                     }
                 }
+            }
+
+            if (state.isRefreshing) {
+                Spacer(modifier = Modifier.height(6.dp))
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                )
             }
 
             Spacer(modifier = Modifier.height(10.dp))
@@ -139,61 +168,93 @@ fun BudgetsScreen(
                     message = state.errorMessage.orEmpty(),
                     onRetry = { viewModel.loadBudgets(initial = true) }
                 )
-                state.budgets.isEmpty() -> Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(16.dp),
-                    contentAlignment = Alignment.Center
+                state.budgets.isEmpty() -> PullToRefreshBox(
+                    isRefreshing = state.isRefreshing,
+                    onRefresh = { viewModel.loadBudgets(initial = false) },
+                    modifier = Modifier.fillMaxSize()
                 ) {
-                    EmptyStateView(
-                        title = "Belum ada anggaran bulan ini",
-                        subtitle = "Ketuk tombol + untuk menetapkan batas pengeluaran per kategori.",
-                        icon = Icons.Outlined.PieChartOutline
-                    )
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        if (state.errorMessage != null) {
+                            item {
+                                InlineErrorBanner(
+                                    message = state.errorMessage.orEmpty(),
+                                    onRetry = { viewModel.loadBudgets(initial = false) },
+                                    modifier = Modifier.padding(bottom = 12.dp)
+                                )
+                            }
+                        }
+                        item {
+                            EmptyStateView(
+                                title = "Belum ada anggaran bulan ini",
+                                subtitle = "Ketuk tombol + untuk menetapkan batas pengeluaran per kategori.",
+                                icon = Icons.Outlined.PieChartOutline
+                            )
+                        }
+                    }
                 }
                 else -> {
                     val alertCount = state.budgets.count { it.status == "NEAR_LIMIT" || it.status == "EXCEEDED" }
-                    LazyColumn(
-                        contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 88.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    PullToRefreshBox(
+                        isRefreshing = state.isRefreshing,
+                        onRefresh = { viewModel.loadBudgets(initial = false) },
+                        modifier = Modifier.fillMaxSize()
                     ) {
-                        item {
-                            Card(
-                                shape = RoundedCornerShape(14.dp),
-                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(14.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Text(
-                                        text = "${state.budgets.size} kategori dianggarkan",
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                    Text(
-                                        text = if (alertCount > 0) "$alertCount perlu perhatian" else "Semua aman",
-                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                                        color = if (alertCount > 0) WarningAmber else IncomeGreen
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(16.dp, 4.dp, 16.dp, 88.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            if (state.errorMessage != null) {
+                                item {
+                                    InlineErrorBanner(
+                                        message = state.errorMessage.orEmpty(),
+                                        onRetry = { viewModel.loadBudgets(initial = false) }
                                     )
                                 }
                             }
-                        }
 
-                        items(state.budgets, key = { it.id }) { budget ->
-                            BudgetProgressCard(
-                                budget = budget,
-                                onEdit = {
-                                    editingBudget = budget
-                                    viewModel.clearFormErrors()
-                                    showFormDialog = true
-                                },
-                                onDelete = { deletingBudget = budget }
-                            )
+                            item {
+                                Card(
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(14.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = "${state.budgets.size} kategori dianggarkan",
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                        Text(
+                                            text = if (alertCount > 0) "$alertCount perlu perhatian" else "Semua aman",
+                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                            color = if (alertCount > 0) WarningAmber else IncomeGreen
+                                        )
+                                    }
+                                }
+                            }
+
+                            items(state.budgets, key = { it.id }) { budget ->
+                                BudgetProgressCard(
+                                    budget = budget,
+                                    onEdit = {
+                                        editingBudget = budget
+                                        viewModel.clearFormErrors()
+                                        showFormDialog = true
+                                    },
+                                    onDelete = { deletingBudget = budget }
+                                )
+                            }
                         }
                     }
                 }
@@ -217,10 +278,12 @@ fun BudgetsScreen(
     }
 
     if (showFormDialog) {
+        val budgetedIds = remember(state.budgets) { state.budgets.map { it.categoryId }.toSet() }
         BudgetFormDialog(
             initial = editingBudget,
             monthLabel = DateFormatter.formatMonthYear(state.selectedMonth),
             categories = state.expenseCategories,
+            budgetedCategoryIds = budgetedIds,
             isSubmitting = state.isSubmitting,
             categoryError = state.formCategoryError,
             limitError = state.formLimitError,
@@ -368,6 +431,7 @@ private fun BudgetFormDialog(
     initial: BudgetDto?,
     monthLabel: String,
     categories: List<CategoryDto>,
+    budgetedCategoryIds: Set<String>,
     isSubmitting: Boolean,
     categoryError: String?,
     limitError: String?,
@@ -376,9 +440,13 @@ private fun BudgetFormDialog(
     onDismiss: () -> Unit,
     onSave: (category: CategoryDto?, limitText: String, thresholdText: String) -> Unit
 ) {
-    var selectedCategory by remember(initial, categories) {
+    var selectedCategory by remember(initial, categories, budgetedCategoryIds) {
         mutableStateOf(
-            if (initial != null) categories.find { it.id == initial.categoryId } else categories.firstOrNull()
+            if (initial != null) {
+                categories.find { it.id == initial.categoryId }
+            } else {
+                categories.firstOrNull { it.id !in budgetedCategoryIds } ?: categories.firstOrNull()
+            }
         )
     }
     var limitText by remember(initial) {
@@ -393,7 +461,10 @@ private fun BudgetFormDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "Buat Anggaran ($monthLabel)" else "Ubah Anggaran") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 if (!generalError.isNullOrBlank()) {
                     Text(
                         text = generalError,
@@ -479,6 +550,7 @@ private fun BudgetFormDialog(
             items = categories,
             selectedItem = selectedCategory,
             itemLabel = { it.name },
+            itemSubtitle = { if (it.id in budgetedCategoryIds) "Sudah dianggarkan bulan ini" else null },
             onSelect = { selectedCategory = it },
             onDismiss = { showCategoryPicker = false }
         )

@@ -36,6 +36,7 @@ data class ReportsUiState(
     val selectedSource: MoneySourceDto? = null,
     val availableSources: List<MoneySourceDto> = emptyList(),
     val isLoading: Boolean = true,
+    val isRefreshing: Boolean = false,
     val errorMessage: String? = null,
     val summary: ReportSummaryDto? = null,
     val byCategory: ReportByCategoryDto? = null,
@@ -142,7 +143,13 @@ class ReportsViewModel(
     fun loadReports() {
         val state = _uiState.value
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update {
+                if (it.summary == null) {
+                    it.copy(isLoading = true, isRefreshing = false, errorMessage = null)
+                } else {
+                    it.copy(isRefreshing = true, errorMessage = null)
+                }
+            }
             try {
                 val (sumRes, catRes, trendRes) = coroutineScope {
                     val s = async { reportRepository.getSummary(state.fromDate, state.toDate, state.selectedSource?.id) }
@@ -170,11 +177,14 @@ class ReportsViewModel(
                     .firstOrNull()
 
                 if (firstError != null) {
-                    _uiState.update { it.copy(isLoading = false, errorMessage = firstError.message) }
+                    _uiState.update {
+                        it.copy(isLoading = false, isRefreshing = false, errorMessage = firstError.message)
+                    }
                 } else {
                     _uiState.update {
                         it.copy(
                             isLoading = false,
+                            isRefreshing = false,
                             errorMessage = null,
                             summary = (sumRes as ApiResult.Success).data,
                             byCategory = (catRes as ApiResult.Success).data,
@@ -183,7 +193,13 @@ class ReportsViewModel(
                     }
                 }
             } catch (_: Exception) {
-                _uiState.update { it.copy(isLoading = false, errorMessage = "Gagal memuat laporan keuangan.") }
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        isRefreshing = false,
+                        errorMessage = "Gagal memuat laporan keuangan."
+                    )
+                }
             }
         }
     }
