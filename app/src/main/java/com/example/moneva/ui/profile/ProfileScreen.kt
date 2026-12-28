@@ -55,6 +55,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.moneva.ui.components.StatusBadge
 
 @Composable
 fun ProfileScreen(
@@ -134,6 +135,12 @@ fun ProfileScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Spacer(modifier = Modifier.height(10.dp))
+                StatusBadge(
+                    label = "Peran: Pengguna Individu",
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.primary
+                )
             }
         }
 
@@ -206,7 +213,7 @@ fun ProfileScreen(
         }
 
         Text(
-            text = "MONEVA v1.0 • Money Evaluation & Virtual Account Manager\nAlat pencatat keuangan pribadi (tidak memindahkan dana nyata).",
+            text = "MONEVA v1.0 • Money Evaluation & Virtual Account Manager\nSesi dilindungi JWT Access & Refresh Token • Laporan dapat disimpan & dibaca lokal (CSV).",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
