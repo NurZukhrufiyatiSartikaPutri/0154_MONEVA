@@ -23,11 +23,23 @@ data class TransfersUiState(
     val page: Int = 1,
     val totalPages: Int = 1,
     val totalItems: Int = 0,
+    val searchQuery: String = "",
     val selectedSource: MoneySourceDto? = null,
     val availableSources: List<MoneySourceDto> = emptyList(),
     val errorMessage: String? = null,
     val message: String? = null
-)
+) {
+    val filteredItems: List<TransferDto>
+        get() {
+            val q = searchQuery.trim().lowercase()
+            if (q.isEmpty()) return items
+            return items.filter { trf ->
+                trf.fromSource?.name.orEmpty().lowercase().contains(q) ||
+                    trf.toSource?.name.orEmpty().lowercase().contains(q) ||
+                    trf.note.orEmpty().lowercase().contains(q)
+            }
+        }
+}
 
 class TransfersViewModel(
     private val transferRepository: TransferRepository,
@@ -113,6 +125,10 @@ class TransfersViewModel(
     fun selectSource(source: MoneySourceDto?) {
         _uiState.update { it.copy(selectedSource = source) }
         loadTransfers(resetPage = true)
+    }
+
+    fun onSearchChange(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
     }
 
     fun cacheForEdit(item: TransferDto) {

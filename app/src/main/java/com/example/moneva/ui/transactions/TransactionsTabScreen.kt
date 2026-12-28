@@ -168,6 +168,7 @@ fun TransactionsTabScreen(
             } else {
                 TransfersListContent(
                     state = trfState,
+                    onSearchChange = transfersViewModel::onSearchChange,
                     onSelectSource = transfersViewModel::selectSource,
                     onLoadMore = { transfersViewModel.loadTransfers(resetPage = false) },
                     onRetry = { transfersViewModel.loadTransfers(resetPage = true) },
@@ -588,6 +589,7 @@ private fun TransactionRowCard(
 @Composable
 private fun TransfersListContent(
     state: com.example.moneva.ui.transfers.TransfersUiState,
+    onSearchChange: (String) -> Unit,
     onSelectSource: (com.example.moneva.data.remote.dto.MoneySourceDto?) -> Unit,
     onLoadMore: () -> Unit,
     onRetry: () -> Unit,
@@ -598,10 +600,29 @@ private fun TransfersListContent(
     var deletingItem by remember { mutableStateOf<TransferDto?>(null) }
 
     Column(modifier = Modifier.fillMaxSize()) {
+        OutlinedTextField(
+            value = state.searchQuery,
+            onValueChange = onSearchChange,
+            placeholder = { Text("Cari sumber atau catatan transfer...") },
+            leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+            trailingIcon = {
+                if (state.searchQuery.isNotEmpty()) {
+                    IconButton(onClick = { onSearchChange("") }) {
+                        Icon(Icons.Outlined.Close, contentDescription = "Bersihkan pencarian")
+                    }
+                }
+            },
+            singleLine = true,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, top = 10.dp)
+        )
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -610,8 +631,11 @@ private fun TransfersListContent(
                 onClick = { showSourceFilter = true },
                 label = { Text(state.selectedSource?.name ?: "Semua Sumber Uang") }
             )
-            if (state.selectedSource != null) {
-                TextButton(onClick = { onSelectSource(null) }) {
+            if (state.selectedSource != null || state.searchQuery.isNotBlank()) {
+                TextButton(onClick = {
+                    onSearchChange("")
+                    onSelectSource(null)
+                }) {
                     Text("Reset")
                 }
             }
@@ -623,15 +647,19 @@ private fun TransfersListContent(
                 message = state.errorMessage,
                 onRetry = onRetry
             )
-            state.items.isEmpty() -> Box(
+            state.filteredItems.isEmpty() -> Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(16.dp),
                 contentAlignment = Alignment.Center
             ) {
                 EmptyStateView(
-                    title = "Belum ada riwayat transfer",
-                    subtitle = "Ketuk tombol + untuk mencatat perpindahan dana antar sumber uang.",
+                    title = if (state.searchQuery.isNotBlank()) "Transfer tidak ditemukan" else "Belum ada riwayat transfer",
+                    subtitle = if (state.searchQuery.isNotBlank()) {
+                        "Tidak ada transfer yang cocok dengan \"${state.searchQuery}\"."
+                    } else {
+                        "Ketuk tombol + untuk mencatat perpindahan dana antar sumber uang."
+                    },
                     icon = Icons.Outlined.SwapHoriz
                 )
             }
@@ -657,13 +685,13 @@ private fun TransfersListContent(
 
                         item {
                             Text(
-                                text = "Menampilkan ${state.items.size} dari ${state.totalItems} transfer",
+                                text = "Menampilkan ${state.filteredItems.size} dari ${state.totalItems} transfer",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
 
-                        items(state.items, key = { it.id }) { transfer ->
+                        items(state.filteredItems, key = { it.id }) { transfer ->
                             TransferRowCard(
                                 transfer = transfer,
                                 onEdit = { onEdit(transfer) },
