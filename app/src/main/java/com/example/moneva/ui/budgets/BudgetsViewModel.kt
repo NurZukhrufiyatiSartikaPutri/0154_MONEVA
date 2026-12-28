@@ -22,6 +22,7 @@ data class BudgetsUiState(
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val isSubmitting: Boolean = false,
+    val searchQuery: String = "",
     val budgets: List<BudgetDto> = emptyList(),
     val expenseCategories: List<CategoryDto> = emptyList(),
     val errorMessage: String? = null,
@@ -31,7 +32,15 @@ data class BudgetsUiState(
     val formThresholdError: String? = null,
     val formGeneralError: String? = null,
     val closeFormSignal: Int = 0
-)
+) {
+    val filteredBudgets: List<BudgetDto>
+        get() {
+            val q = searchQuery.trim().lowercase()
+            return if (q.isEmpty()) budgets else budgets.filter {
+                it.category?.name.orEmpty().lowercase().contains(q)
+            }
+        }
+}
 
 class BudgetsViewModel(
     private val budgetRepository: BudgetRepository,
@@ -108,6 +117,10 @@ class BudgetsViewModel(
             _uiState.update { it.copy(selectedMonth = current) }
             loadBudgets(initial = false)
         }
+    }
+
+    fun onSearchChange(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
     }
 
     fun clearFormErrors() {

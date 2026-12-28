@@ -23,10 +23,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.PieChartOutline
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -160,6 +162,25 @@ fun BudgetsScreen(
                 )
             }
 
+            OutlinedTextField(
+                value = state.searchQuery,
+                onValueChange = viewModel::onSearchChange,
+                placeholder = { Text("Cari kategori anggaran...") },
+                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                trailingIcon = {
+                    if (state.searchQuery.isNotEmpty()) {
+                        IconButton(onClick = { viewModel.onSearchChange("") }) {
+                            Icon(Icons.Outlined.Close, contentDescription = "Bersihkan pencarian")
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 10.dp)
+            )
+
             Spacer(modifier = Modifier.height(10.dp))
 
             when {
@@ -168,7 +189,7 @@ fun BudgetsScreen(
                     message = state.errorMessage.orEmpty(),
                     onRetry = { viewModel.loadBudgets(initial = true) }
                 )
-                state.budgets.isEmpty() -> PullToRefreshBox(
+                state.filteredBudgets.isEmpty() -> PullToRefreshBox(
                     isRefreshing = state.isRefreshing,
                     onRefresh = { viewModel.loadBudgets(initial = false) },
                     modifier = Modifier.fillMaxSize()
@@ -189,15 +210,19 @@ fun BudgetsScreen(
                         }
                         item {
                             EmptyStateView(
-                                title = "Belum ada anggaran bulan ini",
-                                subtitle = "Ketuk tombol + untuk menetapkan batas pengeluaran per kategori.",
+                                title = if (state.searchQuery.isNotBlank()) "Anggaran tidak ditemukan" else "Belum ada anggaran bulan ini",
+                                subtitle = if (state.searchQuery.isNotBlank()) {
+                                    "Tidak ada kategori anggaran yang cocok dengan \"${state.searchQuery}\"."
+                                } else {
+                                    "Ketuk tombol + untuk menetapkan batas pengeluaran per kategori."
+                                },
                                 icon = Icons.Outlined.PieChartOutline
                             )
                         }
                     }
                 }
                 else -> {
-                    val alertCount = state.budgets.count { it.status == "NEAR_LIMIT" || it.status == "EXCEEDED" }
+                    val alertCount = state.filteredBudgets.count { it.status == "NEAR_LIMIT" || it.status == "EXCEEDED" }
                     PullToRefreshBox(
                         isRefreshing = state.isRefreshing,
                         onRefresh = { viewModel.loadBudgets(initial = false) },
@@ -231,7 +256,7 @@ fun BudgetsScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "${state.budgets.size} kategori dianggarkan",
+                                            text = "${state.filteredBudgets.size} kategori dianggarkan",
                                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                                             color = MaterialTheme.colorScheme.onPrimaryContainer
                                         )
@@ -244,7 +269,7 @@ fun BudgetsScreen(
                                 }
                             }
 
-                            items(state.budgets, key = { it.id }) { budget ->
+                            items(state.filteredBudgets, key = { it.id }) { budget ->
                                 BudgetProgressCard(
                                     budget = budget,
                                     onEdit = {
