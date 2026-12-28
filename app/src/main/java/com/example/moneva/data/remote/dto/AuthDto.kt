@@ -20,10 +20,16 @@ data class ChangePasswordRequest(
     val newPassword: String
 )
 
+data class RefreshTokenRequest(
+    val refreshToken: String
+)
+
 data class LoginResponseData(
     val token: String,
+    val refreshToken: String = "",
     val tokenType: String = "Bearer",
     val expiresIn: String = "",
+    val refreshExpiresIn: String = "",
     val user: UserDto
 )
 
