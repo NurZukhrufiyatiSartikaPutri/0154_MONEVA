@@ -42,4 +42,23 @@ class FormatterUnitTest {
         assertEquals("2026-12-31", DateFormatter.lastOfMonthIso("2026-12"))
         assertEquals("25 Des", DateFormatter.formatTrendLabel("2026-12-25", "day"))
     }
+
+    @Test
+    fun formatInputNumber_formatsIntegerAndDecimalWithoutTrailingZeros() {
+        assertEquals("150000", CurrencyFormatter.formatInputNumber(150_000.0))
+        assertEquals("12500.5", CurrencyFormatter.formatInputNumber(12_500.50))
+        assertEquals("0", CurrencyFormatter.formatInputNumber(0.0))
+    }
+
+    @Test
+    fun dateFormatter_handlesMonthStartTrendLabelsAndEpochRoundTrip() {
+        assertEquals("Desember 2026", DateFormatter.formatMonthYear("2026-12-01"))
+        val monthLabel = DateFormatter.formatTrendLabel("2026-12", "month")
+        assertTrue(monthLabel.contains("26"))
+        assertEquals("21 Des", DateFormatter.formatTrendLabel("2026-12-21", "week"))
+
+        val millis = DateFormatter.isoDateToEpochMillis("2026-12-28")
+        assertEquals("2026-12-28", DateFormatter.epochMillisToIsoDate(millis!!))
+        assertNull(DateFormatter.isoDateToEpochMillis("bukan-tanggal"))
+    }
 }

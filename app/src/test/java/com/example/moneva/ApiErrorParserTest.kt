@@ -49,4 +49,53 @@ class ApiErrorParserTest {
         assertEquals("VALIDATION_ERROR", result.code)
         assertEquals("Nominal harus lebih dari 0", result.fieldErrors["amount"])
     }
+
+    @Test
+    fun parseErrorBody_parsesCategoryInUseDetails() {
+        val json = """
+            {
+              "success": false,
+              "message": "Kategori masih digunakan",
+              "code": "CATEGORY_IN_USE",
+              "details": {
+                "transactionCount": 3,
+                "budgetCount": 1
+              }
+            }
+        """.trimIndent()
+
+        val result = ApiErrorParser.parseErrorBody(409, json)
+        assertEquals(409, result.statusCode)
+        assertEquals("CATEGORY_IN_USE", result.code)
+        assertNotNull(result.details)
+        assertEquals(3, result.details!!.transactionCount)
+        assertEquals(1, result.details!!.budgetCount)
+    }
+
+    @Test
+    fun parseErrorBody_parsesUnauthorizedCredentials() {
+        val json = """
+            {
+              "success": false,
+              "message": "Email atau kata sandi salah",
+              "code": "INVALID_CREDENTIALS"
+            }
+        """.trimIndent()
+
+        val result = ApiErrorParser.parseErrorBody(401, json)
+        assertEquals(401, result.statusCode)
+        assertEquals("INVALID_CREDENTIALS", result.code)
+        assertEquals("Email atau kata sandi salah", result.message)
+    }
+
+    @Test
+    fun parseErrorBody_handlesMalformedAndNullBodiesSafely() {
+        val malformed = ApiErrorParser.parseErrorBody(500, "{bukan-json")
+        assertEquals(500, malformed.statusCode)
+        assertEquals("Terjadi gangguan pada server. Silakan coba beberapa saat lagi.", malformed.message)
+
+        val empty = ApiErrorParser.parseErrorBody(404, null)
+        assertEquals(404, empty.statusCode)
+        assertEquals("Data tidak ditemukan.", empty.message)
+    }
 }
