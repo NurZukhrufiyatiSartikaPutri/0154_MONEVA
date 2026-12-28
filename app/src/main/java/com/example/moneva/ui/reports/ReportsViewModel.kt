@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.moneva.core.network.ApiResult
 import com.example.moneva.core.network.DataRefreshBus
+import com.example.moneva.core.storage.LocalReportStorage
+import com.example.moneva.core.storage.SavedReportFile
 import com.example.moneva.core.util.DateFormatter
 import com.example.moneva.data.remote.dto.MoneySourceDto
 import com.example.moneva.data.remote.dto.ReportByCategoryDto
@@ -40,13 +42,18 @@ data class ReportsUiState(
     val errorMessage: String? = null,
     val summary: ReportSummaryDto? = null,
     val byCategory: ReportByCategoryDto? = null,
-    val trend: ReportTrendDto? = null
+    val trend: ReportTrendDto? = null,
+    val savedFiles: List<SavedReportFile> = emptyList(),
+    val previewFileName: String? = null,
+    val previewContent: String? = null,
+    val fileMessage: String? = null
 )
 
 class ReportsViewModel(
     private val reportRepository: ReportRepository,
     private val sourceRepository: SourceRepository,
-    private val dataRefreshBus: DataRefreshBus
+    private val dataRefreshBus: DataRefreshBus,
+    private val localReportStorage: LocalReportStorage
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ReportsUiState())
@@ -55,12 +62,70 @@ class ReportsViewModel(
     init {
         loadSources()
         loadReports()
+        loadSavedFiles()
         viewModelScope.launch {
             dataRefreshBus.events.collect {
                 loadSources()
                 loadReports()
             }
         }
+    }
+
+    fun loadSavedFiles() {
+        _uiState.update { it.copy(savedFiles = localReportStorage.listReportFiles()) }
+    }
+
+    fun exportCurrentReportCsv() {
+        val state = _uiState.value
+        val summary = state.summary ?: run {
+            _uiState.update { it.copy(fileMessage = "Belum ada data laporan untuk disimpan.") }
+            return
+        }
+        try {
+            val saved = localReportStorage.saveReportCsv(
+                summary = summary,
+                byCategory = state.byCategory,
+                trend = state.trend,
+                sourceLabel = state.selectedSource?.name ?: "Semua Sumber Uang"
+            )
+            _uiState.update {
+                it.copy(
+                    savedFiles = localReportStorage.listReportFiles(),
+                    fileMessage = "Laporan tersimpan ke file lokal: ${saved.fileName}"
+                )
+            }
+        } catch (_: Exception) {
+            _uiState.update { it.copy(fileMessage = "Gagal menyimpan file laporan lokal.") }
+        }
+    }
+
+    fun openSavedFile(fileName: String) {
+        try {
+            val content = localReportStorage.readReportFile(fileName)
+            _uiState.update { it.copy(previewFileName = fileName, previewContent = content) }
+        } catch (e: Exception) {
+            _uiState.update { it.copy(fileMessage = e.message ?: "Gagal membaca file laporan.") }
+        }
+    }
+
+    fun closePreview() {
+        _uiState.update { it.copy(previewFileName = null, previewContent = null) }
+    }
+
+    fun deleteSavedFile(fileName: String) {
+        val deleted = localReportStorage.deleteReportFile(fileName)
+        _uiState.update {
+            it.copy(
+                savedFiles = localReportStorage.listReportFiles(),
+                fileMessage = if (deleted) "File laporan dihapus." else "File laporan tidak ditemukan.",
+                previewFileName = if (it.previewFileName == fileName) null else it.previewFileName,
+                previewContent = if (it.previewFileName == fileName) null else it.previewContent
+            )
+        }
+    }
+
+    fun consumeFileMessage() {
+        _uiState.update { it.copy(fileMessage = null) }
     }
 
     private fun loadSources() {
@@ -207,11 +272,12 @@ class ReportsViewModel(
     class Factory(
         private val reportRepository: ReportRepository,
         private val sourceRepository: SourceRepository,
-        private val dataRefreshBus: DataRefreshBus
+        private val dataRefreshBus: DataRefreshBus,
+        private val localReportStorage: LocalReportStorage
     ) : ViewModelProvider.Factory {
         @Suppress("UNCHECKED_CAST")
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return ReportsViewModel(reportRepository, sourceRepository, dataRefreshBus) as T
+            return ReportsViewModel(reportRepository, sourceRepository, dataRefreshBus, localReportStorage) as T
         }
     }
 }

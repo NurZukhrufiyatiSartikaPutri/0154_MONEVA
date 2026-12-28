@@ -342,10 +342,11 @@ fun MonevaNavHost(container: AppContainer) {
                     factory = ReportsViewModel.Factory(
                         container.reportRepository,
                         container.sourceRepository,
-                        container.dataRefreshBus
+                        container.dataRefreshBus,
+                        container.localReportStorage
                     )
                 )
-                ReportsScreen(viewModel = vm)
+                ReportsScreen(viewModel = vm, onShowMessage = showMessage)
             }
 
             composable(Routes.PROFIL) {
