@@ -7,6 +7,7 @@ import com.example.moneva.core.session.UserSession
 import com.example.moneva.data.remote.MonevaApiService
 import com.example.moneva.data.remote.dto.ChangePasswordRequest
 import com.example.moneva.data.remote.dto.LoginRequest
+import com.example.moneva.data.remote.dto.RefreshTokenRequest
 import com.example.moneva.data.remote.dto.RegisterRequest
 import com.example.moneva.data.remote.dto.UserDto
 import kotlinx.coroutines.flow.Flow
@@ -44,6 +45,7 @@ class AuthRepository(
             if (response.success && data != null) {
                 val session = UserSession(
                     token = data.token,
+                    refreshToken = data.refreshToken,
                     userId = data.user.id,
                     userName = data.user.name,
                     userEmail = data.user.email
@@ -73,7 +75,32 @@ class AuthRepository(
         }
     }
 
+    suspend fun refreshSession(): ApiResult<UserSession> {
+        val currentRefresh = sessionManager.getRefreshToken()
+            ?: return ApiResult.Error(statusCode = 401, message = "Sesi berakhir, silakan masuk kembali.")
+        return try {
+            val response = apiService.refreshToken(RefreshTokenRequest(currentRefresh))
+            val data = response.data
+            if (response.success && data != null) {
+                val session = UserSession(
+                    token = data.token,
+                    refreshToken = data.refreshToken,
+                    userId = data.user.id,
+                    userName = data.user.name,
+                    userEmail = data.user.email
+                )
+                sessionManager.saveSession(session)
+                ApiResult.Success(session, response.message)
+            } else {
+                ApiResult.Error(statusCode = 401, message = response.message.ifBlank { "Gagal memperbarui sesi." })
+            }
+        } catch (e: Exception) {
+            ApiErrorParser.fromThrowable(e)
+        }
+    }
+
     suspend fun logout() {
+        runCatching { apiService.logout() }
         sessionManager.clearSession()
     }
 }

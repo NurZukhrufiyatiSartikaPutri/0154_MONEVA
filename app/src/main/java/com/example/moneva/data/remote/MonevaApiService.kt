@@ -21,6 +21,7 @@ import com.example.moneva.data.remote.dto.LoginRequest
 import com.example.moneva.data.remote.dto.LoginResponseData
 import com.example.moneva.data.remote.dto.MoneySourceDto
 import com.example.moneva.data.remote.dto.PaginatedApiResponse
+import com.example.moneva.data.remote.dto.RefreshTokenRequest
 import com.example.moneva.data.remote.dto.RegisterRequest
 import com.example.moneva.data.remote.dto.RegisterResponseData
 import com.example.moneva.data.remote.dto.ReportByCategoryDto
@@ -56,6 +57,12 @@ interface MonevaApiService {
 
     @POST("auth/login")
     suspend fun login(@Body request: LoginRequest): ApiResponse<LoginResponseData>
+
+    @POST("auth/refresh")
+    suspend fun refreshToken(@Body request: RefreshTokenRequest): ApiResponse<LoginResponseData>
+
+    @POST("auth/logout")
+    suspend fun logout(): ApiResponse<Unit?>
 
     @PUT("auth/password")
     suspend fun changePassword(@Body request: ChangePasswordRequest): ApiResponse<Unit?>
