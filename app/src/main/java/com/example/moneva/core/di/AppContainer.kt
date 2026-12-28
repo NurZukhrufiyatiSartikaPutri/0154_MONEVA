@@ -5,6 +5,7 @@ import com.example.moneva.core.network.DataRefreshBus
 import com.example.moneva.core.network.RetrofitClient
 import com.example.moneva.core.network.SessionEventBus
 import com.example.moneva.core.session.SessionManager
+import com.example.moneva.core.storage.LocalReportStorage
 import com.example.moneva.data.remote.MonevaApiService
 import com.example.moneva.data.repository.AuthRepository
 import com.example.moneva.data.repository.BudgetRepository
@@ -20,6 +21,7 @@ class AppContainer(context: Context) {
     val sessionManager: SessionManager = SessionManager(context.applicationContext)
     val sessionEventBus: SessionEventBus = SessionEventBus()
     val dataRefreshBus: DataRefreshBus = DataRefreshBus()
+    val localReportStorage: LocalReportStorage = LocalReportStorage(context.applicationContext)
     val apiService: MonevaApiService = RetrofitClient.createApiService(sessionManager, sessionEventBus)
     val authRepository: AuthRepository = AuthRepository(apiService, sessionManager)
     val dashboardRepository: DashboardRepository = DashboardRepository(apiService)
