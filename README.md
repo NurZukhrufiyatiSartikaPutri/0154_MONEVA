@@ -97,3 +97,22 @@ Berikut adalah linimasa pengembangan aplikasi mobile MONEVA yang direkonstruksi 
 ### 📅 Evaluasi & Penyempurnaan UI/UX (28 Desember 2026)
 
 - **Penyempurnaan UI/UX & Perbaikan Minor Evaluasi Kelas** ( `51df47c` ): Perbaikan padding ganda pada nested `Scaffold`/`TopAppBar` di 6 sub-layar (`consumeWindowInsets` dan `WindowInsets(0)`), penambahan komponen `InlineErrorBanner` untuk error saat refresh, fitur tarik untuk menyegarkan (`PullToRefreshBox`) di Dashboard, Transaksi, Transfer, Anggaran, dan Laporan; 4 tombol aksi cepat Dashboard (Transaksi, Transfer, Sumber, Tabungan) dan kartu ringkasan yang dapat diklik; filter periode tanggal (`Semua Tanggal`/`7 Hari`/`Bulan Ini`/`Kustom`) serta perbaikan overflow nama sumber panjang pada Transfer; tombol `Kembali ke Bulan Ini` dan penanda kategori dianggarkan pada Anggaran; tampilan error validasi & format tanggal lokal pada Laporan serta perapian label grafik donat dan keterangan grafik tren; dan dukungan `verticalScroll` pada seluruh dialog form.
+
+### 📅 Pertemuan 16 — Finalisasi & Verifikasi Akhir (28 Desember 2026)
+
+- **Perluasan Unit Test & Finalisasi Dokumentasi** ( `aa9886c` ): Penambahan pengujian `ApiErrorParserTest` (detail `409 CATEGORY_IN_USE`, `401 INVALID_CREDENTIALS`, fallback JSON rusak/kosong) dan `FormatterUnitTest` (`formatInputNumber`, format bulan `YYYY-MM-01`, label tren, dan konversi tanggal ISO ke epoch millis). Build debug (`assembleDebug`) sukses tanpa error maupun warning compiler, dengan **11/11** unit test lulus.
+
+## 5. Ringkasan Cakupan Fitur SRS v0.6 (AD01–AD33)
+
+| Area Fitur | Alur Utama | Status |
+|---|---|---|
+| Autentikasi & Sesi | Splash cek sesi, Login, Registrasi, auto-logout global `401` (AD01–AD03) | Selesai |
+| Dashboard | Total saldo aktif, ringkasan bulan ini, 4 aksi cepat, peringatan anggaran, target berjalan, transaksi terbaru | Selesai |
+| Sumber Uang | Daftar aktif/arsip, tambah/ubah, hapus permanen atau arsip otomatis `REQ-SRC-6` (AD05–AD08) | Selesai |
+| Kategori | Tab Pengeluaran/Pemasukan, CRUD, pindah data `moveToCategoryId` saat `409 CATEGORY_IN_USE` (AD09–AD11) | Selesai |
+| Transaksi | Riwayat, filter tipe/sumber/kategori/periode tanggal, pencarian, paginasi, overdraft `409`, `budgetAlert` (AD12–AD16) | Selesai |
+| Transfer | Riwayat & CRUD transfer atomik + biaya admin, validasi asal ≠ tujuan, overdraft `409` (AD17–AD21) | Selesai |
+| Anggaran | Pemilih bulan + kembali ke bulan ini, progress bar `Aman`/`Mendekati Batas`/`Melewati Batas`, CRUD (AD22–AD24) | Selesai |
+| Laporan & Grafik | Preset periode & kustom, filter sumber uang, grafik donat & batang Compose `Canvas` (AD25–AD28) | Selesai |
+| Target Tabungan & Setoran | Filter status `Berjalan`/`Tercapai`/`Terlambat`, `initialAmount`, detail & CRUD setoran, hapus cascade (AD29–AD33) | Selesai |
+| Profil & Ubah Kata Sandi | Info akun, akses cepat modul pengelolaan, dialog Ubah Kata Sandi (`PUT /auth/password`), konfirmasi logout (AD04) | Selesai |
