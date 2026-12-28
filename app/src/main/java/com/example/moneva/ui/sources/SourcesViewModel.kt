@@ -18,6 +18,7 @@ data class SourcesUiState(
     val isLoading: Boolean = true,
     val isSubmitting: Boolean = false,
     val includeInactive: Boolean = false,
+    val searchQuery: String = "",
     val sources: List<MoneySourceDto> = emptyList(),
     val totalBalance: Double = 0.0,
     val errorMessage: String? = null,
@@ -26,7 +27,21 @@ data class SourcesUiState(
     val formBalanceError: String? = null,
     val formGeneralError: String? = null,
     val closeFormSignal: Int = 0
-)
+) {
+    val filteredSources: List<MoneySourceDto>
+        get() {
+            val q = searchQuery.trim().lowercase()
+            if (q.isEmpty()) return sources
+            return sources.filter { source ->
+                val typeLabel = when (source.type) {
+                    "BANK" -> "rekening bank"
+                    "EWALLET" -> "e-wallet"
+                    else -> "uang tunai"
+                }
+                source.name.lowercase().contains(q) || typeLabel.contains(q)
+            }
+        }
+}
 
 class SourcesViewModel(
     private val sourceRepository: SourceRepository,
@@ -75,6 +90,10 @@ class SourcesViewModel(
     fun toggleIncludeInactive() {
         _uiState.update { it.copy(includeInactive = !it.includeInactive) }
         loadSources(initial = false)
+    }
+
+    fun onSearchChange(query: String) {
+        _uiState.update { it.copy(searchQuery = query) }
     }
 
     fun clearFormErrors() {

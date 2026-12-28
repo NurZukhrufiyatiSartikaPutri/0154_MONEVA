@@ -26,10 +26,12 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Restore
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -196,20 +198,43 @@ fun SourcesScreen(
                             }
                         }
 
-                        if (state.sources.isEmpty()) {
+                        item {
+                            OutlinedTextField(
+                                value = state.searchQuery,
+                                onValueChange = viewModel::onSearchChange,
+                                placeholder = { Text("Cari sumber uang...") },
+                                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                                trailingIcon = {
+                                    if (state.searchQuery.isNotEmpty()) {
+                                        IconButton(onClick = { viewModel.onSearchChange("") }) {
+                                            Icon(Icons.Outlined.Close, contentDescription = "Bersihkan pencarian")
+                                        }
+                                    }
+                                },
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+
+                        if (state.filteredSources.isEmpty()) {
                             item {
                                 Card(
                                     shape = RoundedCornerShape(16.dp),
                                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
                                 ) {
                                     EmptyStateView(
-                                        title = "Belum ada sumber uang",
-                                        subtitle = "Ketuk tombol + untuk menambahkan rekening bank, e-wallet, atau uang tunai."
+                                        title = if (state.searchQuery.isNotBlank()) "Sumber uang tidak ditemukan" else "Belum ada sumber uang",
+                                        subtitle = if (state.searchQuery.isNotBlank()) {
+                                            "Tidak ada sumber uang yang cocok dengan \"${state.searchQuery}\"."
+                                        } else {
+                                            "Ketuk tombol + untuk menambahkan rekening bank, e-wallet, atau uang tunai."
+                                        }
                                     )
                                 }
                             }
                         } else {
-                            items(state.sources, key = { it.id }) { source ->
+                            items(state.filteredSources, key = { it.id }) { source ->
                                 SourceManagementCard(
                                     source = source,
                                     onEdit = {
