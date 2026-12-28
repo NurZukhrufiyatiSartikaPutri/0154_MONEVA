@@ -17,7 +17,9 @@ class UnauthorizedInterceptor(
         val request = chain.request()
         val response = chain.proceed(request)
         val path = request.url.encodedPath
-        val isAuthEndpoint = path.endsWith("/auth/login") || path.endsWith("/auth/register")
+        val isAuthEndpoint = path.endsWith("/auth/login") ||
+            path.endsWith("/auth/register") ||
+            path.endsWith("/auth/refresh")
 
         if (response.code == 401 && !isAuthEndpoint) {
             sessionManager.clearCachedTokenImmediate()
