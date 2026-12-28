@@ -27,8 +27,9 @@ app/src/main/java/com/example/moneva/
 ├── MonevaApplication.kt          # Inisialisasi AppContainer
 ├── core/
 │   ├── di/                       # Dependency injection manual (AppContainer)
-│   ├── network/                  # RetrofitClient, AuthInterceptor, UnauthorizedInterceptor (401), SessionEventBus, DataRefreshBus, ApiErrorParser
-│   ├── session/                  # SessionManager berbasis Preferences DataStore
+│   ├── network/                  # RetrofitClient, AuthInterceptor, TokenAuthenticator (auto-refresh 401), UnauthorizedInterceptor, SessionEventBus, DataRefreshBus, ApiErrorParser
+│   ├── session/                  # SessionManager berbasis Preferences DataStore (Access & Refresh Token)
+│   ├── storage/                  # LocalReportStorage (simpan, daftar, baca, hapus CSV laporan lokal)
 │   └── util/                     # CurrencyFormatter (Rp1.500.000), DateFormatter (id-ID)
 ├── data/
 │   ├── remote/                   # MonevaApiService + DTO
@@ -98,21 +99,40 @@ Berikut adalah linimasa pengembangan aplikasi mobile MONEVA yang direkonstruksi 
 
 - **Penyempurnaan UI/UX & Perbaikan Minor Evaluasi Kelas** ( `51df47c` ): Perbaikan padding ganda pada nested `Scaffold`/`TopAppBar` di 6 sub-layar (`consumeWindowInsets` dan `WindowInsets(0)`), penambahan komponen `InlineErrorBanner` untuk error saat refresh, fitur tarik untuk menyegarkan (`PullToRefreshBox`) di Dashboard, Transaksi, Transfer, Anggaran, dan Laporan; 4 tombol aksi cepat Dashboard (Transaksi, Transfer, Sumber, Tabungan) dan kartu ringkasan yang dapat diklik; filter periode tanggal (`Semua Tanggal`/`7 Hari`/`Bulan Ini`/`Kustom`) serta perbaikan overflow nama sumber panjang pada Transfer; tombol `Kembali ke Bulan Ini` dan penanda kategori dianggarkan pada Anggaran; tampilan error validasi & format tanggal lokal pada Laporan serta perapian label grafik donat dan keterangan grafik tren; dan dukungan `verticalScroll` pada seluruh dialog form.
 
-### 📅 Pertemuan 16 — Finalisasi & Verifikasi Akhir (28 Desember 2026)
+### 📅 Pertemuan 16 — Finalisasi & Kelengkapan Pedoman Project Akhir (28 Desember 2026)
 
-- **Perluasan Unit Test & Finalisasi Dokumentasi** ( `aa9886c` ): Penambahan pengujian `ApiErrorParserTest` (detail `409 CATEGORY_IN_USE`, `401 INVALID_CREDENTIALS`, fallback JSON rusak/kosong) dan `FormatterUnitTest` (`formatInputNumber`, format bulan `YYYY-MM-01`, label tren, dan konversi tanggal ISO ke epoch millis). Build debug (`assembleDebug`) sukses tanpa error maupun warning compiler, dengan **11/11** unit test lulus.
+- **Perluasan Unit Test Parser & Formatter** ( `aa9886c` ): Penambahan pengujian `ApiErrorParserTest` (detail `409 CATEGORY_IN_USE`, `401 INVALID_CREDENTIALS`, fallback JSON rusak/kosong) dan `FormatterUnitTest` (`formatInputNumber`, format bulan `YYYY-MM-01`, label tren, dan konversi tanggal ISO ke epoch millis).
+- **Sistem Refresh Token JWT & Auto-Refresh Sesi** ( `02fe007` , `a79c2ff` , `9283ee3` ): Penyimpanan `refreshToken` di DataStore `SessionManager` & DTO `AuthDto`, penambahan endpoint Retrofit `POST auth/refresh` dan `POST auth/logout` di `MonevaApiService`/`AuthRepository`, serta implementasi OkHttp `TokenAuthenticator` tersinkronisasi untuk memperbarui Access Token otomatis saat `401` (dengan header pengaman anti-loop).
+- **Pencarian (CRUDS) di 5 Fitur Tambahan** ( `1a63173` , `ba211d2` , `ee6272b` , `e6dda7b` , `b450eef` ): Penambahan kolom pencarian, tombol bersihkan, dan empty state pencarian pada **Sumber Uang**, **Kategori**, **Riwayat Transfer**, **Anggaran Bulanan**, dan **Target Tabungan** — melengkapi **Transaksi** menjadi total **6 fitur CRUDS penuh**.
+- **Penyimpanan File Lokal (CSV Laporan)** ( `bec0235` , `a2a782f` , `0baf3fb` ): Pembuatan `LocalReportStorage` (simpan, daftar, baca, hapus CSV dengan validasi anti path traversal) terintegrasi di `AppContainer` dan `ReportsViewModel`, serta tombol **Simpan CSV**, dialog daftar file tersimpan, dan dialog pratinjau pembaca isi CSV di `ReportsScreen`.
+- **Peran Pengguna & Pengujian Akhir** ( `867d978` , `eb5f373` , `cecd974` ): Penambahan badge peran `Pengguna Individu` dan info keamanan sesi/penyimpanan di `ProfileScreen`, pembuatan `LocalReportStorageTest`, serta perluasan `ApiErrorParserTest` untuk alur Refresh Token. Build debug sukses tanpa error maupun warning compiler, dengan **14/14** unit test lulus.
 
 ## 5. Ringkasan Cakupan Fitur SRS v0.6 (AD01–AD33)
 
-| Area Fitur | Alur Utama | Status |
+| Area Fitur | Cakupan SRS (Halaman 37–38) | Status |
 |---|---|---|
-| Autentikasi & Sesi | Splash cek sesi, Login, Registrasi, auto-logout global `401` (AD01–AD03) | Selesai |
-| Dashboard | Total saldo aktif, ringkasan bulan ini, 4 aksi cepat, peringatan anggaran, target berjalan, transaksi terbaru | Selesai |
-| Sumber Uang | Daftar aktif/arsip, tambah/ubah, hapus permanen atau arsip otomatis `REQ-SRC-6` (AD05–AD08) | Selesai |
-| Kategori | Tab Pengeluaran/Pemasukan, CRUD, pindah data `moveToCategoryId` saat `409 CATEGORY_IN_USE` (AD09–AD11) | Selesai |
-| Transaksi | Riwayat, filter tipe/sumber/kategori/periode tanggal, pencarian, paginasi, overdraft `409`, `budgetAlert` (AD12–AD16) | Selesai |
-| Transfer | Riwayat & CRUD transfer atomik + biaya admin, validasi asal ≠ tujuan, overdraft `409` (AD17–AD21) | Selesai |
-| Anggaran | Pemilih bulan + kembali ke bulan ini, progress bar `Aman`/`Mendekati Batas`/`Melewati Batas`, CRUD (AD22–AD24) | Selesai |
-| Laporan & Grafik | Preset periode & kustom, filter sumber uang, grafik donat & batang Compose `Canvas` (AD25–AD28) | Selesai |
-| Target Tabungan & Setoran | Filter status `Berjalan`/`Tercapai`/`Terlambat`, `initialAmount`, detail & CRUD setoran, hapus cascade (AD29–AD33) | Selesai |
-| Profil & Ubah Kata Sandi | Info akun, akses cepat modul pengelolaan, dialog Ubah Kata Sandi (`PUT /auth/password`), konfirmasi logout (AD04) | Selesai |
+| Autentikasi & Sesi | Splash cek sesi, Registrasi, Login JWT + Refresh Token, Logout, Ubah Kata Sandi (AD01–AD04) | Selesai |
+| Sumber Uang | Daftar aktif/arsip, pencarian (CRUDS), CRUD, hapus permanen/arsip otomatis `REQ-SRC-6` (AD05–AD08) | Selesai |
+| Kategori | Tab Pengeluaran/Pemasukan, pencarian (CRUDS), CRUD, pindah data `moveToCategoryId` saat `409 CATEGORY_IN_USE` (AD09–AD12) | Selesai |
+| Transaksi | Riwayat, pencarian & filter lengkap (CRUDS), paginasi, overdraft `409`, `budgetAlert` (AD13–AD16) | Selesai |
+| Transfer | Riwayat, pencarian (CRUDS), CRUD transfer atomik + biaya admin, overdraft `409` (AD17–AD20) | Selesai |
+| Anggaran | Pemilih bulan + kembali ke bulan ini, pencarian (CRUDS), progress bar & status peringatan, CRUD (AD21–AD24) | Selesai |
+| Target Tabungan & Setoran | Pencarian (CRUDS), filter status `Berjalan`/`Tercapai`/`Terlambat`, `initialAmount`, detail & CRUD setoran, hapus cascade (AD25–AD31) | Selesai |
+| Laporan & Grafik | Preset periode & kustom, filter sumber uang, grafik donat & batang Compose `Canvas`, simpan/baca CSV lokal (AD32) | Selesai |
+| Dashboard | Total saldo aktif, ringkasan bulan ini, 4 aksi cepat, peringatan anggaran, target berjalan, transaksi terbaru (AD33) | Selesai |
+
+## 6. Pemenuhan Persyaratan Minimal Pedoman Project Akhir 2026
+
+| No | Kategori | Pemenuhan pada MONEVA | Status |
+|---|---|---|---|
+| 1 | Authentication | Login, Register, Access Token (JWT), Refresh Token (`POST /auth/refresh` + `TokenAuthenticator`) | Terpenuhi |
+| 2 | Authorization | Peran `Pengguna Individu` (badge di Profil), proteksi JWT & isolasi ketat data per `user_id` | Terpenuhi |
+| 3 | Navigasi dan Routing | 100% Navigation Compose (multi-page + Bottom Navigation 5 menu) | Terpenuhi |
+| 4 | State Management | MVVM murni (`Compose UI` → `ViewModel + StateFlow` → `Repository`) | Terpenuhi |
+| 5 | Tabel/Data | 8 entitas PostgreSQL saling terhubung (minimal 4) dengan field dinamis | Terpenuhi |
+| 6 | Features (CRUDS) | **6 fitur CRUDS penuh**: Sumber Uang, Kategori, Transaksi, Transfer, Anggaran, Target Tabungan | Terpenuhi |
+| 7 | REST API Integration | Request & parsing JSON via Retrofit + OkHttp + Gson ke REST API `0154_API_MONEVA` | Terpenuhi |
+| 8 | Database | PostgreSQL (tanpa Room — Room tidak digunakan sama sekali) | Terpenuhi |
+| 9 | File Storage | Simpan, daftar, baca ulang, dan hapus file laporan lokal `.csv` (`LocalReportStorage`) | Terpenuhi |
+| 10 | UI/UX | 100% Jetpack Compose Material Design 3 (pull-to-refresh, dialog konfirmasi, grafik Canvas) | Terpenuhi |
+| — | Riwayat GitHub | **31 commit** nyata dan bertahap di repositori Mobile (melebihi syarat minimal 30 commit) | Terpenuhi |
