@@ -70,8 +70,8 @@ import com.example.moneva.ui.theme.IncomeGreen
 import com.example.moneva.ui.theme.IncomeGreenContainer
 import com.example.moneva.ui.theme.InfoBlue
 import com.example.moneva.ui.theme.InfoBlueContainer
-import com.example.moneva.ui.theme.TealPrimary
-import com.example.moneva.ui.theme.TealPrimaryDark
+import com.example.moneva.ui.theme.BrandPrimary
+import com.example.moneva.ui.theme.BrandPrimaryDark
 import com.example.moneva.ui.theme.WarningAmber
 import com.example.moneva.ui.theme.WarningAmberContainer
 
@@ -301,7 +301,7 @@ private fun TotalBalanceCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(22.dp))
-                .background(Brush.linearGradient(listOf(TealPrimary, TealPrimaryDark)))
+                .background(Brush.linearGradient(listOf(BrandPrimary, BrandPrimaryDark)))
                 .padding(20.dp)
         ) {
             Column {

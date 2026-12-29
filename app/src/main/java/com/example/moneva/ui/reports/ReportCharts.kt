@@ -38,8 +38,8 @@ import com.example.moneva.ui.theme.IncomeGreen
 import kotlin.math.max
 
 private val chartPalette = listOf(
-    Color(0xFF0F766E),
-    Color(0xFF2563EB),
+    Color(0xFF1D6CE0),
+    Color(0xFF14B8A6),
     Color(0xFFD97706),
     Color(0xFFDC2626),
     Color(0xFF7C3AED),
