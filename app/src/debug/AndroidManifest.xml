@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Izin akses jaringan lokal (10.0.2.2) khusus debug untuk kompatibilitas Android 17+ -->
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
     <!-- Cleartext HTTP diizinkan khusus build debug agar emulator dapat mengakses backend lokal (10.0.2.2) -->
     <application android:usesCleartextTraffic="true" />
 </manifest>
