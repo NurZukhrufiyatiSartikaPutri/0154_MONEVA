@@ -61,4 +61,20 @@ class FormatterUnitTest {
         assertEquals("2026-12-28", DateFormatter.epochMillisToIsoDate(millis!!))
         assertNull(DateFormatter.isoDateToEpochMillis("bukan-tanggal"))
     }
+
+    @Test
+    fun sanitizeMoneyInput_removesLettersSymbolsAndSpaces() {
+        assertEquals("150000", CurrencyFormatter.sanitizeMoneyInput("150abc000"))
+        assertEquals("1.500.000,50", CurrencyFormatter.sanitizeMoneyInput("Rp 1.500.000,50!"))
+        assertEquals("50000", CurrencyFormatter.sanitizeMoneyInput("-50000"))
+        assertEquals("", CurrencyFormatter.sanitizeMoneyInput("abc@#$"))
+    }
+
+    @Test
+    fun sanitizeIntegerInput_keepsDigitsOnlyWithinMaxLength() {
+        assertEquals("80", CurrencyFormatter.sanitizeIntegerInput("80%"))
+        assertEquals("100", CurrencyFormatter.sanitizeIntegerInput("10099", maxLength = 3))
+        assertEquals("45", CurrencyFormatter.sanitizeIntegerInput("a4.5b"))
+        assertEquals("", CurrencyFormatter.sanitizeIntegerInput("abc%"))
+    }
 }

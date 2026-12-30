@@ -463,7 +463,7 @@ private fun SourceFormDialog(
 
                 OutlinedTextField(
                     value = balanceText,
-                    onValueChange = { balanceText = it },
+                    onValueChange = { balanceText = CurrencyFormatter.sanitizeMoneyInput(it) },
                     label = { Text("Saldo Awal (Rp)") },
                     isError = balanceError != null,
                     supportingText = balanceError?.let { msg -> { Text(msg) } },

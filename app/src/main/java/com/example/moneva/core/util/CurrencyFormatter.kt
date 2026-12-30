@@ -77,4 +77,16 @@ object CurrencyFormatter {
             amount.toLong().toString()
         }
     }
+
+    /**
+     * Menyaring input nominal secara real-time: hanya angka, titik, dan koma yang diizinkan.
+     */
+    fun sanitizeMoneyInput(input: String): String =
+        input.filter { it.isDigit() || it == '.' || it == ',' }
+
+    /**
+     * Menyaring input bilangan bulat secara real-time (mis. persentase ambang anggaran).
+     */
+    fun sanitizeIntegerInput(input: String, maxLength: Int = 3): String =
+        input.filter { it.isDigit() }.take(maxLength)
 }

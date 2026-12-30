@@ -105,11 +105,23 @@ class TransferFormViewModel(
     }
 
     fun onAmountChange(value: String) {
-        _uiState.update { it.copy(amountText = value, amountError = null, generalError = null) }
+        _uiState.update {
+            it.copy(
+                amountText = CurrencyFormatter.sanitizeMoneyInput(value),
+                amountError = null,
+                generalError = null
+            )
+        }
     }
 
     fun onAdminFeeChange(value: String) {
-        _uiState.update { it.copy(adminFeeText = value, adminFeeError = null, generalError = null) }
+        _uiState.update {
+            it.copy(
+                adminFeeText = CurrencyFormatter.sanitizeMoneyInput(value),
+                adminFeeError = null,
+                generalError = null
+            )
+        }
     }
 
     fun onDateChange(dateIso: String) {

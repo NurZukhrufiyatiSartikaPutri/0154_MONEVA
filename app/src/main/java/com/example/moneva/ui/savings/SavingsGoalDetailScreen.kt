@@ -512,7 +512,7 @@ private fun ContributionFormDialog(
 
                 OutlinedTextField(
                     value = amountText,
-                    onValueChange = { amountText = it },
+                    onValueChange = { amountText = CurrencyFormatter.sanitizeMoneyInput(it) },
                     label = { Text("Nominal Setoran (Rp)") },
                     placeholder = { Text("Mis. 250000") },
                     isError = amountError != null,

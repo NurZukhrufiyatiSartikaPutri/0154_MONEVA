@@ -527,7 +527,7 @@ private fun BudgetFormDialog(
 
                 OutlinedTextField(
                     value = limitText,
-                    onValueChange = { limitText = it },
+                    onValueChange = { limitText = CurrencyFormatter.sanitizeMoneyInput(it) },
                     label = { Text("Batas Anggaran (Rp)") },
                     placeholder = { Text("Mis. 1000000") },
                     isError = limitError != null,
@@ -540,7 +540,7 @@ private fun BudgetFormDialog(
 
                 OutlinedTextField(
                     value = thresholdText,
-                    onValueChange = { thresholdText = it },
+                    onValueChange = { thresholdText = CurrencyFormatter.sanitizeIntegerInput(it) },
                     label = { Text("Ambang Peringatan (%)") },
                     placeholder = { Text("80") },
                     isError = thresholdError != null,

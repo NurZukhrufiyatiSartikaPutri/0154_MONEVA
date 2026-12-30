@@ -458,7 +458,7 @@ internal fun SavingsGoalFormDialog(
 
                 OutlinedTextField(
                     value = targetText,
-                    onValueChange = { targetText = it },
+                    onValueChange = { targetText = CurrencyFormatter.sanitizeMoneyInput(it) },
                     label = { Text("Nominal Target (Rp)") },
                     placeholder = { Text("Mis. 8000000") },
                     isError = targetError != null,
@@ -472,7 +472,7 @@ internal fun SavingsGoalFormDialog(
                 if (initial == null) {
                     OutlinedTextField(
                         value = initialText,
-                        onValueChange = { initialText = it },
+                        onValueChange = { initialText = CurrencyFormatter.sanitizeMoneyInput(it) },
                         label = { Text("Jumlah Awal Terkumpul (Rp, Opsional)") },
                         placeholder = { Text("0") },
                         isError = initialError != null,

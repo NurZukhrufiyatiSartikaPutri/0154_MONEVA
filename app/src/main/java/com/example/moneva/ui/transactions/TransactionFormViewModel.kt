@@ -137,7 +137,13 @@ class TransactionFormViewModel(
     }
 
     fun onAmountChange(value: String) {
-        _uiState.update { it.copy(amountText = value, amountError = null, generalError = null) }
+        _uiState.update {
+            it.copy(
+                amountText = CurrencyFormatter.sanitizeMoneyInput(value),
+                amountError = null,
+                generalError = null
+            )
+        }
     }
 
     fun onSourceSelect(source: MoneySourceDto) {
