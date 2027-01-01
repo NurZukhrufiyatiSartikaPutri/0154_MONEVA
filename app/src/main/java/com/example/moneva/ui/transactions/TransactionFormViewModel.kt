@@ -34,6 +34,7 @@ data class TransactionFormUiState(
     val amountText: String = "",
     val selectedSource: MoneySourceDto? = null,
     val selectedCategory: CategoryDto? = null,
+    val customCategoryName: String = "",
     val trxDate: String = DateFormatter.todayIso(),
     val note: String = "",
     val sources: List<MoneySourceDto> = emptyList(),
@@ -41,6 +42,7 @@ data class TransactionFormUiState(
     val amountError: String? = null,
     val sourceError: String? = null,
     val categoryError: String? = null,
+    val customCategoryError: String? = null,
     val dateError: String? = null,
     val noteError: String? = null,
     val generalError: String? = null,
@@ -51,6 +53,9 @@ data class TransactionFormUiState(
 ) {
     val filteredCategories: List<CategoryDto>
         get() = allCategories.filter { it.type == type }
+
+    val isOtherCategorySelected: Boolean
+        get() = selectedCategory?.name?.trim().equals("Lainnya", ignoreCase = true)
 }
 
 class TransactionFormViewModel(
@@ -127,10 +132,14 @@ class TransactionFormViewModel(
     fun onTypeChange(newType: String) {
         _uiState.update { state ->
             val nextCategory = state.allCategories.firstOrNull { it.type == newType }
+            val keepsSelection = state.selectedCategory?.type == newType
+            val resolvedCategory = if (keepsSelection) state.selectedCategory else nextCategory
             state.copy(
                 type = newType,
-                selectedCategory = if (state.selectedCategory?.type == newType) state.selectedCategory else nextCategory,
+                selectedCategory = resolvedCategory,
+                customCategoryName = if (keepsSelection) state.customCategoryName else "",
                 categoryError = null,
+                customCategoryError = null,
                 generalError = null
             )
         }
@@ -151,7 +160,26 @@ class TransactionFormViewModel(
     }
 
     fun onCategorySelect(category: CategoryDto) {
-        _uiState.update { it.copy(selectedCategory = category, categoryError = null, generalError = null) }
+        val isOther = category.name.trim().equals("Lainnya", ignoreCase = true)
+        _uiState.update {
+            it.copy(
+                selectedCategory = category,
+                customCategoryName = if (isOther) it.customCategoryName else "",
+                categoryError = null,
+                customCategoryError = null,
+                generalError = null
+            )
+        }
+    }
+
+    fun onCustomCategoryNameChange(value: String) {
+        _uiState.update {
+            it.copy(
+                customCategoryName = value,
+                customCategoryError = null,
+                generalError = null
+            )
+        }
     }
 
     fun onDateChange(dateIso: String) {
@@ -182,8 +210,14 @@ class TransactionFormViewModel(
         var amountError: String? = null
         var sourceError: String? = null
         var categoryError: String? = null
+        var customCategoryError: String? = null
         var dateError: String? = null
         var noteError: String? = null
+        val trimmedCustomCategory = if (state.isOtherCategorySelected) {
+            state.customCategoryName.trim()
+        } else {
+            ""
+        }
 
         if (amount == null) {
             amountError = "Nominal harus berupa angka"
@@ -197,6 +231,9 @@ class TransactionFormViewModel(
         if (state.selectedCategory == null) {
             categoryError = "Kategori wajib dipilih"
         }
+        if (trimmedCustomCategory.length > 100) {
+            customCategoryError = "Nama kategori maksimal 100 karakter"
+        }
         if (!DateFormatter.isValidIsoDate(state.trxDate)) {
             dateError = "Tanggal tidak valid (YYYY-MM-DD)"
         }
@@ -204,12 +241,20 @@ class TransactionFormViewModel(
             noteError = "Catatan maksimal 255 karakter"
         }
 
-        if (amountError != null || sourceError != null || categoryError != null || dateError != null || noteError != null) {
+        if (
+            amountError != null ||
+            sourceError != null ||
+            categoryError != null ||
+            customCategoryError != null ||
+            dateError != null ||
+            noteError != null
+        ) {
             _uiState.update {
                 it.copy(
                     amountError = amountError,
                     sourceError = sourceError,
                     categoryError = categoryError,
+                    customCategoryError = customCategoryError,
                     dateError = dateError,
                     noteError = noteError,
                     generalError = null
@@ -220,18 +265,55 @@ class TransactionFormViewModel(
 
         val validAmount = amount ?: return
         val validSource = state.selectedSource ?: return
-        val validCategory = state.selectedCategory ?: return
+        val initialCategory = state.selectedCategory ?: return
         val noteValue = state.note.trim().ifBlank { null }
 
         viewModelScope.launch {
-            _uiState.update { it.copy(isSubmitting = true, generalError = null) }
+            _uiState.update { it.copy(isSubmitting = true, generalError = null, customCategoryError = null) }
+
+            val resolvedCategory: CategoryDto = if (state.isOtherCategorySelected && trimmedCustomCategory.isNotEmpty()) {
+                val existingSame = state.filteredCategories.firstOrNull {
+                    it.name.trim().equals(trimmedCustomCategory, ignoreCase = true)
+                }
+                if (existingSame != null) {
+                    _uiState.update { it.copy(selectedCategory = existingSame, customCategoryName = "") }
+                    existingSame
+                } else {
+                    when (val catResult = categoryRepository.createCategory(trimmedCustomCategory, state.type)) {
+                        is ApiResult.Success -> {
+                            val created = catResult.data
+                            _uiState.update { current ->
+                                current.copy(
+                                    allCategories = current.allCategories + created,
+                                    selectedCategory = created,
+                                    customCategoryName = ""
+                                )
+                            }
+                            created
+                        }
+                        is ApiResult.Error -> {
+                            _uiState.update {
+                                it.copy(
+                                    isSubmitting = false,
+                                    customCategoryError = catResult.fieldErrors["name"] ?: catResult.message,
+                                    generalError = catResult.message
+                                )
+                            }
+                            return@launch
+                        }
+                    }
+                }
+            } else {
+                initialCategory
+            }
+
             val result = if (editingId == null) {
                 transactionRepository.createTransaction(
                     CreateTransactionRequest(
                         type = state.type,
                         amount = validAmount,
                         sourceId = validSource.id,
-                        categoryId = validCategory.id,
+                        categoryId = resolvedCategory.id,
                         trxDate = state.trxDate,
                         note = noteValue,
                         confirmOverdraft = if (confirmOverdraft) true else null
@@ -244,7 +326,7 @@ class TransactionFormViewModel(
                         type = state.type,
                         amount = validAmount,
                         sourceId = validSource.id,
-                        categoryId = validCategory.id,
+                        categoryId = resolvedCategory.id,
                         trxDate = state.trxDate,
                         note = noteValue,
                         confirmOverdraft = if (confirmOverdraft) true else null

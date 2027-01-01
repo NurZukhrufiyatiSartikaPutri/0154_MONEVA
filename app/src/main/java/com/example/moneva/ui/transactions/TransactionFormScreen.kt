@@ -190,6 +190,33 @@ fun TransactionFormScreen(
                             )
                         }
 
+                        if (state.isOtherCategorySelected) {
+                            OutlinedTextField(
+                                value = state.customCategoryName,
+                                onValueChange = viewModel::onCustomCategoryNameChange,
+                                label = { Text("Tulis Kategori Lainnya (Opsional)") },
+                                placeholder = {
+                                    Text(
+                                        if (state.type == "INCOME") {
+                                            "Mis. Uang Saku, Freelance"
+                                        } else {
+                                            "Mis. Skincare, Kost, Kopi"
+                                        }
+                                    )
+                                },
+                                isError = state.customCategoryError != null,
+                                supportingText = {
+                                    Text(
+                                        state.customCategoryError
+                                            ?: "Kosongkan jika tetap memakai kategori \"Lainnya\"."
+                                    )
+                                },
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+
                         Box(modifier = Modifier.fillMaxWidth()) {
                             OutlinedTextField(
                                 value = "${DateFormatter.formatShortDate(state.trxDate)} (${state.trxDate})",
