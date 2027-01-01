@@ -28,6 +28,7 @@ data class BudgetsUiState(
     val errorMessage: String? = null,
     val message: String? = null,
     val formCategoryError: String? = null,
+    val formCustomCategoryError: String? = null,
     val formLimitError: String? = null,
     val formThresholdError: String? = null,
     val formGeneralError: String? = null,
@@ -127,6 +128,7 @@ class BudgetsViewModel(
         _uiState.update {
             it.copy(
                 formCategoryError = null,
+                formCustomCategoryError = null,
                 formLimitError = null,
                 formThresholdError = null,
                 formGeneralError = null
@@ -141,18 +143,25 @@ class BudgetsViewModel(
     fun saveBudget(
         editingId: String?,
         category: CategoryDto?,
+        customCategoryName: String,
         limitText: String,
         thresholdText: String
     ) {
         val limit = CurrencyFormatter.parseAmount(limitText)
         val threshold = thresholdText.trim().toIntOrNull()
+        val isOtherSelected = editingId == null && category?.name?.trim().equals("Lainnya", ignoreCase = true)
+        val trimmedCustom = if (isOtherSelected) customCategoryName.trim() else ""
 
         var catErr: String? = null
+        var customCatErr: String? = null
         var limitErr: String? = null
         var thrErr: String? = null
 
         if (editingId == null && category == null) {
             catErr = "Kategori pengeluaran wajib dipilih"
+        }
+        if (trimmedCustom.length > 100) {
+            customCatErr = "Nama kategori maksimal 100 karakter"
         }
         if (limit == null || limit <= 0) {
             limitErr = "Batas anggaran harus lebih dari 0"
@@ -161,10 +170,11 @@ class BudgetsViewModel(
             thrErr = "Ambang peringatan harus antara 1 sampai 100"
         }
 
-        if (catErr != null || limitErr != null || thrErr != null) {
+        if (catErr != null || customCatErr != null || limitErr != null || thrErr != null) {
             _uiState.update {
                 it.copy(
                     formCategoryError = catErr,
+                    formCustomCategoryError = customCatErr,
                     formLimitError = limitErr,
                     formThresholdError = thrErr,
                     formGeneralError = null
@@ -182,13 +192,46 @@ class BudgetsViewModel(
                 it.copy(
                     isSubmitting = true,
                     formCategoryError = null,
+                    formCustomCategoryError = null,
                     formLimitError = null,
                     formThresholdError = null,
                     formGeneralError = null
                 )
             }
+
+            val resolvedCategory: CategoryDto? = if (editingId == null && isOtherSelected && trimmedCustom.isNotEmpty()) {
+                val existingSame = _uiState.value.expenseCategories.firstOrNull {
+                    it.name.trim().equals(trimmedCustom, ignoreCase = true)
+                }
+                if (existingSame != null) {
+                    existingSame
+                } else {
+                    when (val catResult = categoryRepository.createCategory(trimmedCustom, "EXPENSE")) {
+                        is ApiResult.Success -> {
+                            val created = catResult.data
+                            _uiState.update { current ->
+                                current.copy(expenseCategories = current.expenseCategories + created)
+                            }
+                            created
+                        }
+                        is ApiResult.Error -> {
+                            _uiState.update {
+                                it.copy(
+                                    isSubmitting = false,
+                                    formCustomCategoryError = catResult.fieldErrors["name"] ?: catResult.message,
+                                    formGeneralError = catResult.message
+                                )
+                            }
+                            return@launch
+                        }
+                    }
+                }
+            } else {
+                category
+            }
+
             val result = if (editingId == null) {
-                budgetRepository.createBudget(category!!.id, validLimit, month, validThreshold)
+                budgetRepository.createBudget(resolvedCategory!!.id, validLimit, month, validThreshold)
             } else {
                 budgetRepository.updateBudget(editingId, validLimit, validThreshold)
             }
@@ -202,6 +245,7 @@ class BudgetsViewModel(
                             closeFormSignal = it.closeFormSignal + 1
                         )
                     }
+                    loadExpenseCategories()
                     loadBudgets(initial = false)
                 }
                 is ApiResult.Error -> {

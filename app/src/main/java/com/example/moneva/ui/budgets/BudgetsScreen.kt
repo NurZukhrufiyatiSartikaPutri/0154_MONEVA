@@ -312,6 +312,7 @@ fun BudgetsScreen(
             budgetedCategoryIds = budgetedIds,
             isSubmitting = state.isSubmitting,
             categoryError = state.formCategoryError,
+            customCategoryError = state.formCustomCategoryError,
             limitError = state.formLimitError,
             thresholdError = state.formThresholdError,
             generalError = state.formGeneralError,
@@ -321,8 +322,8 @@ fun BudgetsScreen(
                     editingBudget = null
                 }
             },
-            onSave = { category, limitText, thresholdText ->
-                viewModel.saveBudget(editingBudget?.id, category, limitText, thresholdText)
+            onSave = { category, customCategoryName, limitText, thresholdText ->
+                viewModel.saveBudget(editingBudget?.id, category, customCategoryName, limitText, thresholdText)
             }
         )
     }
@@ -460,11 +461,12 @@ private fun BudgetFormDialog(
     budgetedCategoryIds: Set<String>,
     isSubmitting: Boolean,
     categoryError: String?,
+    customCategoryError: String?,
     limitError: String?,
     thresholdError: String?,
     generalError: String?,
     onDismiss: () -> Unit,
-    onSave: (category: CategoryDto?, limitText: String, thresholdText: String) -> Unit
+    onSave: (category: CategoryDto?, customCategoryName: String, limitText: String, thresholdText: String) -> Unit
 ) {
     var selectedCategory by remember(initial, categories, budgetedCategoryIds) {
         mutableStateOf(
@@ -475,6 +477,9 @@ private fun BudgetFormDialog(
             }
         )
     }
+    var customCategoryName by remember(initial) { mutableStateOf("") }
+    val isOtherCategorySelected = initial == null &&
+        selectedCategory?.name?.trim().equals("Lainnya", ignoreCase = true)
     var limitText by remember(initial) {
         mutableStateOf(if (initial != null) CurrencyFormatter.formatInputNumber(initial.limitAmount) else "")
     }
@@ -510,6 +515,25 @@ private fun BudgetFormDialog(
                         shape = RoundedCornerShape(10.dp),
                         onClick = { showCategoryPicker = true }
                     )
+
+                    if (isOtherCategorySelected) {
+                        OutlinedTextField(
+                            value = customCategoryName,
+                            onValueChange = { customCategoryName = it },
+                            label = { Text("Tulis Kategori Lainnya (Opsional)") },
+                            placeholder = { Text("Mis. Skincare, Kost, Kopi") },
+                            isError = customCategoryError != null,
+                            supportingText = {
+                                Text(
+                                    customCategoryError
+                                        ?: "Kosongkan jika tetap memakai kategori \"Lainnya\"."
+                                )
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
                 } else {
                     Text(
                         text = "Kategori: ${initial.category?.name.orEmpty()}",
@@ -548,7 +572,7 @@ private fun BudgetFormDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onSave(selectedCategory, limitText, thresholdText) },
+                onClick = { onSave(selectedCategory, customCategoryName, limitText, thresholdText) },
                 enabled = !isSubmitting
             ) {
                 Text(if (isSubmitting) "Menyimpan..." else "Simpan")
@@ -568,7 +592,12 @@ private fun BudgetFormDialog(
             selectedItem = selectedCategory,
             itemLabel = { it.name },
             itemSubtitle = { if (it.id in budgetedCategoryIds) "Sudah dianggarkan bulan ini" else null },
-            onSelect = { selectedCategory = it },
+            onSelect = {
+                selectedCategory = it
+                if (!it.name.trim().equals("Lainnya", ignoreCase = true)) {
+                    customCategoryName = ""
+                }
+            },
             onDismiss = { showCategoryPicker = false }
         )
     }
