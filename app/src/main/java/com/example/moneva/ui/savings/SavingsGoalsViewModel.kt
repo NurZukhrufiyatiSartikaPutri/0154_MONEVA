@@ -33,7 +33,7 @@ data class SavingsGoalsUiState(
     val filteredGoals: List<SavingsGoalDto>
         get() {
             val byStatus = when (filterLabel) {
-                "Berjalan" -> goals.filter { it.status == "Berjalan" }
+                "Berjalan" -> goals.filter { it.status == "Berjalan" && !it.isOverdue && it.statusLabel != "Terlambat" }
                 "Tercapai" -> goals.filter { it.status == "Tercapai" }
                 "Terlambat" -> goals.filter { it.isOverdue || it.statusLabel == "Terlambat" }
                 else -> goals
