@@ -533,6 +533,7 @@ internal fun SavingsGoalFormDialog(
     if (showDatePicker) {
         DatePickerModal(
             initialIsoDate = targetDate ?: DateFormatter.todayIso(),
+            minIsoDate = DateFormatter.todayIso(),
             onDateSelected = { targetDate = it },
             onDismiss = { showDatePicker = false }
         )

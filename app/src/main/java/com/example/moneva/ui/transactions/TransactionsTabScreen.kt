@@ -965,6 +965,7 @@ private fun TransactionDateFilterDialog(
     if (showFromPicker) {
         DatePickerModal(
             initialIsoDate = customFrom,
+            maxIsoDate = DateFormatter.todayIso(),
             onDateSelected = { customFrom = it },
             onDismiss = { showFromPicker = false }
         )
@@ -973,6 +974,7 @@ private fun TransactionDateFilterDialog(
     if (showToPicker) {
         DatePickerModal(
             initialIsoDate = customTo,
+            maxIsoDate = DateFormatter.todayIso(),
             onDateSelected = { customTo = it },
             onDismiss = { showToPicker = false }
         )

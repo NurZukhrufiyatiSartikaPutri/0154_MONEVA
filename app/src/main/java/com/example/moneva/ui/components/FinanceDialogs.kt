@@ -30,6 +30,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -41,6 +42,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import java.time.LocalDate
 import com.example.moneva.core.util.CurrencyFormatter
 import com.example.moneva.core.util.DateFormatter
 import com.example.moneva.data.remote.dto.BudgetAlertDto
@@ -308,20 +310,64 @@ fun <T> SelectionDialog(
 @Composable
 fun DatePickerModal(
     initialIsoDate: String,
+    minIsoDate: String? = null,
+    maxIsoDate: String? = null,
     onDateSelected: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val minDate = minIsoDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    val maxDate = maxIsoDate?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    val minMillis = minDate?.let { DateFormatter.isoDateToEpochMillis(it.toString()) }
+    val maxMillis = maxDate?.let { DateFormatter.isoDateToEpochMillis(it.toString()) }
+
+    val currentYear = LocalDate.now().year
+    val startYear = minDate?.year ?: 2020
+    val endYear = maxDate?.year ?: (currentYear + 10)
+    val safeYearRange = startYear..maxOf(startYear, endYear)
+
+    val parsedInitial = runCatching { LocalDate.parse(initialIsoDate) }.getOrNull()
+        ?: LocalDate.now()
+    val clampedInitial = when {
+        minDate != null && parsedInitial.isBefore(minDate) -> minDate
+        maxDate != null && parsedInitial.isAfter(maxDate) -> maxDate
+        else -> parsedInitial
+    }.let { candidate ->
+        when {
+            candidate.year < safeYearRange.first -> LocalDate.of(safeYearRange.first, 1, 1)
+            candidate.year > safeYearRange.last -> LocalDate.of(safeYearRange.last, 12, 31)
+            else -> candidate
+        }
+    }
+
     val state = rememberDatePickerState(
-        initialSelectedDateMillis = DateFormatter.isoDateToEpochMillis(initialIsoDate)
+        initialSelectedDateMillis = DateFormatter.isoDateToEpochMillis(clampedInitial.toString()),
+        yearRange = safeYearRange,
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                val afterMin = minMillis == null || utcTimeMillis >= minMillis
+                val beforeMax = maxMillis == null || utcTimeMillis <= maxMillis
+                return afterMin && beforeMax
+            }
+
+            override fun isSelectableYear(year: Int): Boolean {
+                return year in safeYearRange
+            }
+        }
     )
+
+    val selectedMillis = state.selectedDateMillis
+    val isSelectedAllowed = selectedMillis != null &&
+        (minMillis == null || selectedMillis >= minMillis) &&
+        (maxMillis == null || selectedMillis <= maxMillis)
+
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
             TextButton(
+                enabled = isSelectedAllowed,
                 onClick = {
-                    val millis = state.selectedDateMillis
-                    if (millis != null) {
-                        onDateSelected(DateFormatter.epochMillisToIsoDate(millis))
+                    if (selectedMillis != null && isSelectedAllowed) {
+                        onDateSelected(DateFormatter.epochMillisToIsoDate(selectedMillis))
                     }
                     onDismiss()
                 }

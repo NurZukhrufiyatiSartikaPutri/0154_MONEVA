@@ -108,7 +108,7 @@ class SavingsGoalDetailViewModel(
         var noteErr: String? = null
 
         if (amount == null || amount <= 0) amountErr = "Nominal setoran harus lebih dari 0"
-        if (!DateFormatter.isValidIsoDate(dateIso)) dateErr = "Tanggal setoran tidak valid"
+        dateErr = DateFormatter.realtimeDateValidationError(dateIso)
         if (note.trim().length > 255) noteErr = "Catatan maksimal 255 karakter"
 
         if (amountErr != null || dateErr != null || noteErr != null) {

@@ -565,6 +565,8 @@ private fun ContributionFormDialog(
     if (showDatePicker) {
         DatePickerModal(
             initialIsoDate = dateIso,
+            minIsoDate = DateFormatter.startOfCurrentYearIso(),
+            maxIsoDate = DateFormatter.todayIso(),
             onDateSelected = { dateIso = it },
             onDismiss = { showDatePicker = false }
         )

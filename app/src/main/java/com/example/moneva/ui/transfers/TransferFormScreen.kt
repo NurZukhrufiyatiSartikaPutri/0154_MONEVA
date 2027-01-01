@@ -236,6 +236,8 @@ fun TransferFormScreen(
     if (showDatePicker) {
         DatePickerModal(
             initialIsoDate = state.transferDate,
+            minIsoDate = DateFormatter.startOfCurrentYearIso(),
+            maxIsoDate = DateFormatter.todayIso(),
             onDateSelected = { viewModel.onDateChange(it) },
             onDismiss = { showDatePicker = false }
         )

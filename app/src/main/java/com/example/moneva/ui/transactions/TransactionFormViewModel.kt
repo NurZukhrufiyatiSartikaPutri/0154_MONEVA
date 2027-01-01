@@ -234,9 +234,7 @@ class TransactionFormViewModel(
         if (trimmedCustomCategory.length > 100) {
             customCategoryError = "Nama kategori maksimal 100 karakter"
         }
-        if (!DateFormatter.isValidIsoDate(state.trxDate)) {
-            dateError = "Tanggal tidak valid (YYYY-MM-DD)"
-        }
+        dateError = DateFormatter.realtimeDateValidationError(state.trxDate)
         if (state.note.trim().length > 255) {
             noteError = "Catatan maksimal 255 karakter"
         }

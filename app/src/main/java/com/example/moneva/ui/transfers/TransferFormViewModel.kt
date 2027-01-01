@@ -176,9 +176,7 @@ class TransferFormViewModel(
             feeError = "Biaya admin tidak boleh negatif"
         }
 
-        if (!DateFormatter.isValidIsoDate(state.transferDate)) {
-            dateError = "Tanggal tidak valid (YYYY-MM-DD)"
-        }
+        dateError = DateFormatter.realtimeDateValidationError(state.transferDate)
         if (state.note.trim().length > 255) {
             noteError = "Catatan maksimal 255 karakter"
         }

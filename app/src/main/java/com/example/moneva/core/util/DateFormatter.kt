@@ -80,6 +80,33 @@ object DateFormatter {
         }
     }
 
+    fun startOfCurrentYearIso(today: LocalDate = LocalDate.now()): String {
+        return LocalDate.of(today.year, 1, 1).toString()
+    }
+
+    /**
+     * Validasi tanggal real-time: hanya boleh dalam tahun berjalan s.d. hari ini.
+     */
+    fun isWithinRealtimeCurrentYear(isoDate: String, today: LocalDate = LocalDate.now()): Boolean {
+        return realtimeDateValidationError(isoDate, today) == null
+    }
+
+    fun realtimeDateValidationError(isoDate: String, today: LocalDate = LocalDate.now()): String? {
+        val parsed = try {
+            LocalDate.parse(isoDate)
+        } catch (_: Exception) {
+            return "Tanggal tidak valid (YYYY-MM-DD)"
+        }
+        val startOfYear = LocalDate.of(today.year, 1, 1)
+        if (parsed.isBefore(startOfYear)) {
+            return "Tanggal tidak boleh dari tahun sebelumnya (minimal 1 Jan ${today.year})"
+        }
+        if (parsed.isAfter(today)) {
+            return "Tanggal tidak boleh melebihi hari ini (${formatShortDate(today.toString())})"
+        }
+        return null
+    }
+
     fun epochMillisToIsoDate(millis: Long): String {
         return Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate().toString()
     }

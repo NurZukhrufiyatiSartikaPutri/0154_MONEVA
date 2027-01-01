@@ -260,6 +260,8 @@ fun TransactionFormScreen(
         TransactionFormPicker.DATE -> {
             DatePickerModal(
                 initialIsoDate = state.trxDate,
+                minIsoDate = DateFormatter.startOfCurrentYearIso(),
+                maxIsoDate = DateFormatter.todayIso(),
                 onDateSelected = { viewModel.onDateChange(it) },
                 onDismiss = { activePicker = TransactionFormPicker.NONE }
             )

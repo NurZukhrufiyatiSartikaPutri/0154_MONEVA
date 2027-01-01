@@ -433,6 +433,7 @@ fun ReportsScreen(
     if (showFromPicker) {
         DatePickerModal(
             initialIsoDate = state.fromDate,
+            maxIsoDate = DateFormatter.todayIso(),
             onDateSelected = { viewModel.onCustomRangeChange(it, state.toDate) },
             onDismiss = { showFromPicker = false }
         )
@@ -441,6 +442,7 @@ fun ReportsScreen(
     if (showToPicker) {
         DatePickerModal(
             initialIsoDate = state.toDate,
+            maxIsoDate = DateFormatter.todayIso(),
             onDateSelected = { viewModel.onCustomRangeChange(state.fromDate, it) },
             onDismiss = { showToPicker = false }
         )

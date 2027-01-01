@@ -7,6 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 
 class FormatterUnitTest {
 
@@ -76,5 +77,40 @@ class FormatterUnitTest {
         assertEquals("100", CurrencyFormatter.sanitizeIntegerInput("10099", maxLength = 3))
         assertEquals("45", CurrencyFormatter.sanitizeIntegerInput("a4.5b"))
         assertEquals("", CurrencyFormatter.sanitizeIntegerInput("abc%"))
+    }
+
+    @Test
+    fun realtimeDateValidation_blocksPreviousYearAndFutureOnNewYearsDay() {
+        val today = LocalDate.of(2027, 1, 1)
+        assertEquals("2027-01-01", DateFormatter.startOfCurrentYearIso(today))
+        assertTrue(DateFormatter.isWithinRealtimeCurrentYear("2027-01-01", today))
+        assertNull(DateFormatter.realtimeDateValidationError("2027-01-01", today))
+
+        assertFalse(DateFormatter.isWithinRealtimeCurrentYear("2026-12-31", today))
+        assertTrue(DateFormatter.realtimeDateValidationError("2026-12-31", today)!!.contains("2027"))
+
+        assertFalse(DateFormatter.isWithinRealtimeCurrentYear("2027-01-02", today))
+        assertTrue(DateFormatter.realtimeDateValidationError("2027-01-02", today)!!.contains("hari ini"))
+
+        assertFalse(DateFormatter.isWithinRealtimeCurrentYear("2028-01-01", today))
+        assertTrue(DateFormatter.realtimeDateValidationError("2028-01-01", today)!!.contains("hari ini"))
+    }
+
+    @Test
+    fun realtimeDateValidation_allowsCurrentYearUpToToday() {
+        val today = LocalDate.of(2027, 1, 15)
+        assertNull(DateFormatter.realtimeDateValidationError("2027-01-01", today))
+        assertNull(DateFormatter.realtimeDateValidationError("2027-01-15", today))
+        assertFalse(DateFormatter.isWithinRealtimeCurrentYear("2027-01-16", today))
+        assertFalse(DateFormatter.isWithinRealtimeCurrentYear("2026-12-31", today))
+    }
+
+    @Test
+    fun realtimeDateValidation_rejectsMalformedIsoDate() {
+        val today = LocalDate.of(2027, 1, 15)
+        assertEquals(
+            "Tanggal tidak valid (YYYY-MM-DD)",
+            DateFormatter.realtimeDateValidationError("2027-02-30", today)
+        )
     }
 }
