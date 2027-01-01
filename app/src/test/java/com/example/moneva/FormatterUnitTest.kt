@@ -2,6 +2,7 @@ package com.example.moneva
 
 import com.example.moneva.core.util.CurrencyFormatter
 import com.example.moneva.core.util.DateFormatter
+import com.example.moneva.core.util.PasswordValidator
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -112,5 +113,16 @@ class FormatterUnitTest {
             "Tanggal tidak valid (YYYY-MM-DD)",
             DateFormatter.realtimeDateValidationError("2027-02-30", today)
         )
+    }
+
+    @Test
+    fun passwordValidator_requiresSpecialCharacterOrSpaceWithAlphanumeric() {
+        assertTrue(PasswordValidator.validate("rahasia123")!!.contains("karakter khusus"))
+        assertTrue(PasswordValidator.validate("abcdefgh")!!.contains("karakter khusus"))
+        assertTrue(PasswordValidator.validate("@@@@@@@@")!!.contains("mengombinasikan"))
+        assertTrue(PasswordValidator.validate("ab@1")!!.contains("minimal 8"))
+        assertNull(PasswordValidator.validate("Moneva@2027"))
+        assertNull(PasswordValidator.validate("rahasia_123"))
+        assertNull(PasswordValidator.validate("sandi baru1"))
     }
 }

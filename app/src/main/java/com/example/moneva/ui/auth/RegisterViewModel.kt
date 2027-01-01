@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.moneva.core.network.ApiResult
+import com.example.moneva.core.util.PasswordValidator
 import com.example.moneva.data.repository.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -73,11 +74,7 @@ class RegisterViewModel(
             emailError = "Format email tidak valid"
         }
 
-        if (password.length < 8) {
-            passwordError = "Kata sandi minimal 8 karakter"
-        } else if (password.length > 72) {
-            passwordError = "Kata sandi maksimal 72 karakter"
-        }
+        passwordError = PasswordValidator.validate(password, "Kata sandi")
 
         if (confirm != password) {
             confirmError = "Konfirmasi kata sandi tidak sama"

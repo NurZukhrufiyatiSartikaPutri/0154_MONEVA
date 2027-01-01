@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.moneva.core.network.ApiResult
 import com.example.moneva.core.session.SessionManager
 import com.example.moneva.core.session.UserSession
+import com.example.moneva.core.util.PasswordValidator
 import com.example.moneva.data.repository.AuthRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -57,9 +58,8 @@ class ProfileViewModel(
         var confirmErr: String? = null
 
         if (oldPassword.isEmpty()) oldErr = "Kata sandi lama wajib diisi"
-        if (newPassword.length < 8) newErr = "Kata sandi baru minimal 8 karakter"
-        else if (newPassword.length > 72) newErr = "Kata sandi baru maksimal 72 karakter"
-        else if (newPassword == oldPassword) newErr = "Kata sandi baru harus berbeda dari yang lama"
+        newErr = PasswordValidator.validate(newPassword, "Kata sandi baru")
+            ?: if (newPassword == oldPassword) "Kata sandi baru harus berbeda dari yang lama" else null
         if (confirmPassword != newPassword) confirmErr = "Konfirmasi kata sandi tidak sama"
 
         if (oldErr != null || newErr != null || confirmErr != null) {
