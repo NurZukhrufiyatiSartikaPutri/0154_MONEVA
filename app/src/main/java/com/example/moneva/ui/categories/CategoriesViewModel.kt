@@ -20,10 +20,17 @@ data class CategoryInUsePrompt(
     val message: String
 )
 
+enum class CategorySourceFilter {
+    ALL,
+    CUSTOM,
+    DEFAULT
+}
+
 data class CategoriesUiState(
     val isLoading: Boolean = true,
     val isSubmitting: Boolean = false,
     val searchQuery: String = "",
+    val sourceFilter: CategorySourceFilter = CategorySourceFilter.ALL,
     val expenseCategories: List<CategoryDto> = emptyList(),
     val incomeCategories: List<CategoryDto> = emptyList(),
     val errorMessage: String? = null,
@@ -34,14 +41,19 @@ data class CategoriesUiState(
     val inUsePrompt: CategoryInUsePrompt? = null
 ) {
     val filteredExpenseCategories: List<CategoryDto>
-        get() = filterByQuery(expenseCategories)
+        get() = applyFilters(expenseCategories)
 
     val filteredIncomeCategories: List<CategoryDto>
-        get() = filterByQuery(incomeCategories)
+        get() = applyFilters(incomeCategories)
 
-    private fun filterByQuery(items: List<CategoryDto>): List<CategoryDto> {
+    private fun applyFilters(items: List<CategoryDto>): List<CategoryDto> {
+        val bySource = when (sourceFilter) {
+            CategorySourceFilter.ALL -> items
+            CategorySourceFilter.CUSTOM -> items.filter { !it.isDefault }
+            CategorySourceFilter.DEFAULT -> items.filter { it.isDefault }
+        }
         val q = searchQuery.trim().lowercase()
-        return if (q.isEmpty()) items else items.filter { it.name.lowercase().contains(q) }
+        return if (q.isEmpty()) bySource else bySource.filter { it.name.lowercase().contains(q) }
     }
 }
 
@@ -90,6 +102,10 @@ class CategoriesViewModel(
 
     fun onSearchChange(query: String) {
         _uiState.update { it.copy(searchQuery = query) }
+    }
+
+    fun selectSourceFilter(filter: CategorySourceFilter) {
+        _uiState.update { it.copy(sourceFilter = filter) }
     }
 
     fun clearFormErrors() {

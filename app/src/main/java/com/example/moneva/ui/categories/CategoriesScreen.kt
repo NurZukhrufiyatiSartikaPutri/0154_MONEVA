@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -65,9 +64,6 @@ import com.example.moneva.ui.components.ErrorStateView
 import com.example.moneva.ui.components.InlineErrorBanner
 import com.example.moneva.ui.components.LoadingView
 import com.example.moneva.ui.components.SelectionDialog
-import com.example.moneva.ui.components.StatusBadge
-import com.example.moneva.ui.theme.SlateContainer
-import com.example.moneva.ui.theme.SlateSecondary
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -165,6 +161,29 @@ fun CategoriesScreen(
                     .padding(horizontal = 16.dp, vertical = 10.dp)
             )
 
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = state.sourceFilter == CategorySourceFilter.ALL,
+                    onClick = { viewModel.selectSourceFilter(CategorySourceFilter.ALL) },
+                    label = { Text("Semua") }
+                )
+                FilterChip(
+                    selected = state.sourceFilter == CategorySourceFilter.CUSTOM,
+                    onClick = { viewModel.selectSourceFilter(CategorySourceFilter.CUSTOM) },
+                    label = { Text("Buatan Sendiri") }
+                )
+                FilterChip(
+                    selected = state.sourceFilter == CategorySourceFilter.DEFAULT,
+                    onClick = { viewModel.selectSourceFilter(CategorySourceFilter.DEFAULT) },
+                    label = { Text("Bawaan") }
+                )
+            }
+
             when {
                 state.isLoading -> LoadingView("Memuat daftar kategori...")
                 state.errorMessage != null && activeList.isEmpty() -> ErrorStateView(
@@ -175,13 +194,19 @@ fun CategoriesScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
                 ) {
+                    val emptyTitle = when {
+                        state.searchQuery.isNotBlank() -> "Kategori tidak ditemukan"
+                        state.sourceFilter == CategorySourceFilter.CUSTOM -> "Belum ada kategori buatan sendiri"
+                        else -> "Belum ada kategori"
+                    }
+                    val emptySubtitle = when {
+                        state.searchQuery.isNotBlank() -> "Tidak ada kategori yang cocok dengan \"${state.searchQuery}\"."
+                        state.sourceFilter == CategorySourceFilter.CUSTOM -> "Ketuk tombol + atau tulis kategori baru lewat opsi Lainnya saat mencatat transaksi."
+                        else -> "Ketuk tombol + untuk menambahkan kategori baru."
+                    }
                     EmptyStateView(
-                        title = if (state.searchQuery.isNotBlank()) "Kategori tidak ditemukan" else "Belum ada kategori",
-                        subtitle = if (state.searchQuery.isNotBlank()) {
-                            "Tidak ada kategori yang cocok dengan \"${state.searchQuery}\"."
-                        } else {
-                            "Ketuk tombol + untuk menambahkan kategori baru."
-                        }
+                        title = emptyTitle,
+                        subtitle = emptySubtitle
                     )
                 }
                 else -> {
@@ -309,6 +334,7 @@ private fun CategoryRowCard(
     onDelete: () -> Unit
 ) {
     Card(
+        onClick = onEdit,
         shape = RoundedCornerShape(14.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth()
@@ -328,14 +354,11 @@ private fun CategoryRowCard(
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = category.name, style = MaterialTheme.typography.titleMedium)
-                if (category.isDefault) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    StatusBadge(
-                        label = "Bawaan",
-                        containerColor = SlateContainer,
-                        contentColor = SlateSecondary
-                    )
-                }
+                Text(
+                    text = if (category.isDefault) "Kategori bawaan sistem" else "Kategori buatan sendiri",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
             IconButton(onClick = onEdit) {
                 Icon(
