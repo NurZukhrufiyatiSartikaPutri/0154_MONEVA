@@ -71,6 +71,7 @@ import com.example.moneva.core.util.DateFormatter
 import com.example.moneva.data.remote.dto.TransactionDto
 import com.example.moneva.data.remote.dto.TransferDto
 import com.example.moneva.ui.components.BudgetAlertDialog
+import com.example.moneva.ui.components.ClickableDropdownField
 import com.example.moneva.ui.components.DatePickerModal
 import com.example.moneva.ui.components.EmptyStateView
 import com.example.moneva.ui.components.ErrorStateView
@@ -921,39 +922,21 @@ private fun TransactionDateFilterDialog(
                     style = MaterialTheme.typography.labelLarge
                 )
 
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
-                        value = DateFormatter.formatShortDate(customFrom),
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Dari Tanggal") },
-                        trailingIcon = { Icon(Icons.Outlined.CalendarToday, contentDescription = null) },
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .clickable { showFromPicker = true }
-                    )
-                }
+                ClickableDropdownField(
+                    value = DateFormatter.formatShortDate(customFrom),
+                    label = "Dari Tanggal",
+                    trailingIcon = { Icon(Icons.Outlined.CalendarToday, contentDescription = null) },
+                    shape = RoundedCornerShape(10.dp),
+                    onClick = { showFromPicker = true }
+                )
 
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
-                        value = DateFormatter.formatShortDate(customTo),
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Sampai Tanggal") },
-                        trailingIcon = { Icon(Icons.Outlined.CalendarToday, contentDescription = null) },
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .clickable { showToPicker = true }
-                    )
-                }
+                ClickableDropdownField(
+                    value = DateFormatter.formatShortDate(customTo),
+                    label = "Sampai Tanggal",
+                    trailingIcon = { Icon(Icons.Outlined.CalendarToday, contentDescription = null) },
+                    shape = RoundedCornerShape(10.dp),
+                    onClick = { showToPicker = true }
+                )
 
                 if (customFrom > customTo) {
                     Text(

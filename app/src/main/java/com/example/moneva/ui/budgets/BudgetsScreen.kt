@@ -60,6 +60,7 @@ import com.example.moneva.core.util.CurrencyFormatter
 import com.example.moneva.core.util.DateFormatter
 import com.example.moneva.data.remote.dto.BudgetDto
 import com.example.moneva.data.remote.dto.CategoryDto
+import com.example.moneva.ui.components.ClickableDropdownField
 import com.example.moneva.ui.components.EmptyStateView
 import com.example.moneva.ui.components.ErrorStateView
 import com.example.moneva.ui.components.InlineErrorBanner
@@ -499,25 +500,16 @@ private fun BudgetFormDialog(
                 }
 
                 if (initial == null) {
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        OutlinedTextField(
-                            value = selectedCategory?.name.orEmpty(),
-                            onValueChange = {},
-                            readOnly = true,
-                            label = { Text("Kategori Pengeluaran") },
-                            placeholder = { Text("Pilih kategori") },
-                            trailingIcon = { Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null) },
-                            isError = categoryError != null,
-                            supportingText = categoryError?.let { msg -> { Text(msg) } },
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .clickable { showCategoryPicker = true }
-                        )
-                    }
+                    ClickableDropdownField(
+                        value = selectedCategory?.name.orEmpty(),
+                        label = "Kategori Pengeluaran",
+                        placeholder = "Pilih kategori",
+                        trailingIcon = { Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null) },
+                        isError = categoryError != null,
+                        supportingText = categoryError,
+                        shape = RoundedCornerShape(10.dp),
+                        onClick = { showCategoryPicker = true }
+                    )
                 } else {
                     Text(
                         text = "Kategori: ${initial.category?.name.orEmpty()}",

@@ -66,6 +66,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.moneva.core.util.CurrencyFormatter
 import com.example.moneva.core.util.DateFormatter
 import com.example.moneva.data.remote.dto.SavingsGoalDto
+import com.example.moneva.ui.components.ClickableDropdownField
 import com.example.moneva.ui.components.DatePickerModal
 import com.example.moneva.ui.components.EmptyStateView
 import com.example.moneva.ui.components.ErrorStateView
@@ -486,40 +487,30 @@ internal fun SavingsGoalFormDialog(
                     )
                 }
 
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    ClickableDropdownField(
                         value = targetDate?.let { "${DateFormatter.formatShortDate(it)} ($it)" }.orEmpty(),
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Tanggal Target (Opsional)") },
-                        placeholder = { Text("Tanpa batas tanggal") },
-                        trailingIcon = {
-                            if (targetDate != null) {
-                                IconButton(onClick = { targetDate = null }) {
-                                    Icon(Icons.Outlined.Close, contentDescription = "Hapus tanggal target")
-                                }
-                            } else {
-                                Icon(Icons.Outlined.CalendarToday, contentDescription = null)
-                            }
+                        label = "Tanggal Target (Opsional)",
+                        placeholder = "Tanpa batas tanggal",
+                        trailingIcon = if (targetDate == null) {
+                            { Icon(Icons.Outlined.CalendarToday, contentDescription = null) }
+                        } else {
+                            null
                         },
                         isError = dateError != null,
-                        supportingText = dateError?.let { msg -> { Text(msg) } },
+                        supportingText = dateError,
                         shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.weight(1f),
+                        onClick = { showDatePicker = true }
                     )
-                    if (targetDate == null) {
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .clickable { showDatePicker = true }
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.8f)
-                                .height(56.dp)
-                                .clickable { showDatePicker = true }
-                        )
+                    if (targetDate != null) {
+                        IconButton(onClick = { targetDate = null }) {
+                            Icon(Icons.Outlined.Close, contentDescription = "Hapus tanggal target")
+                        }
                     }
                 }
             }

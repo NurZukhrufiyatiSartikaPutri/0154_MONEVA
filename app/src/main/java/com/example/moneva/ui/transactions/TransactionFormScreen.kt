@@ -1,7 +1,6 @@
 package com.example.moneva.ui.transactions
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,12 +42,20 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.moneva.core.util.CurrencyFormatter
 import com.example.moneva.core.util.DateFormatter
 import com.example.moneva.ui.components.BudgetAlertDialog
+import com.example.moneva.ui.components.ClickableDropdownField
 import com.example.moneva.ui.components.DatePickerModal
 import com.example.moneva.ui.components.ErrorStateView
 import com.example.moneva.ui.components.LoadingView
 import com.example.moneva.ui.components.MonevaPrimaryButton
 import com.example.moneva.ui.components.OverdraftConfirmDialog
 import com.example.moneva.ui.components.SelectionDialog
+
+private enum class TransactionFormPicker {
+    NONE,
+    SOURCE,
+    CATEGORY,
+    DATE
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,9 +65,7 @@ fun TransactionFormScreen(
     onSaved: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    var showSourcePicker by remember { mutableStateOf(false) }
-    var showCategoryPicker by remember { mutableStateOf(false) }
-    var showDatePicker by remember { mutableStateOf(false) }
+    var activePicker by remember { mutableStateOf(TransactionFormPicker.NONE) }
 
     LaunchedEffect(state.isSaved) {
         if (state.isSaved) onSaved()
@@ -148,47 +153,27 @@ fun TransactionFormScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            OutlinedTextField(
-                                value = state.selectedSource?.let {
-                                    "${it.name} (${CurrencyFormatter.formatRupiah(it.currentBalance)})"
-                                }.orEmpty(),
-                                onValueChange = {},
-                                readOnly = true,
-                                label = { Text("Sumber Uang") },
-                                placeholder = { Text("Pilih sumber uang") },
-                                trailingIcon = { Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null) },
-                                isError = state.sourceError != null,
-                                supportingText = state.sourceError?.let { msg -> { Text(msg) } },
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .clickable { showSourcePicker = true }
-                            )
-                        }
+                        ClickableDropdownField(
+                            value = state.selectedSource?.let {
+                                "${it.name} (${CurrencyFormatter.formatRupiah(it.currentBalance)})"
+                            }.orEmpty(),
+                            label = "Sumber Uang",
+                            placeholder = "Pilih sumber uang",
+                            trailingIcon = { Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null) },
+                            isError = state.sourceError != null,
+                            supportingText = state.sourceError,
+                            onClick = { activePicker = TransactionFormPicker.SOURCE }
+                        )
 
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            OutlinedTextField(
-                                value = state.selectedCategory?.name.orEmpty(),
-                                onValueChange = {},
-                                readOnly = true,
-                                label = { Text("Kategori") },
-                                placeholder = { Text("Pilih kategori") },
-                                trailingIcon = { Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null) },
-                                isError = state.categoryError != null,
-                                supportingText = state.categoryError?.let { msg -> { Text(msg) } },
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .clickable { showCategoryPicker = true }
-                            )
-                        }
+                        ClickableDropdownField(
+                            value = state.selectedCategory?.name.orEmpty(),
+                            label = "Kategori",
+                            placeholder = "Pilih kategori",
+                            trailingIcon = { Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null) },
+                            isError = state.categoryError != null,
+                            supportingText = state.categoryError,
+                            onClick = { activePicker = TransactionFormPicker.CATEGORY }
+                        )
 
                         if (state.isOtherCategorySelected) {
                             OutlinedTextField(
@@ -217,24 +202,14 @@ fun TransactionFormScreen(
                             )
                         }
 
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            OutlinedTextField(
-                                value = "${DateFormatter.formatShortDate(state.trxDate)} (${state.trxDate})",
-                                onValueChange = {},
-                                readOnly = true,
-                                label = { Text("Tanggal Transaksi") },
-                                trailingIcon = { Icon(Icons.Outlined.CalendarToday, contentDescription = null) },
-                                isError = state.dateError != null,
-                                supportingText = state.dateError?.let { msg -> { Text(msg) } },
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .clickable { showDatePicker = true }
-                            )
-                        }
+                        ClickableDropdownField(
+                            value = "${DateFormatter.formatShortDate(state.trxDate)} (${state.trxDate})",
+                            label = "Tanggal Transaksi",
+                            trailingIcon = { Icon(Icons.Outlined.CalendarToday, contentDescription = null) },
+                            isError = state.dateError != null,
+                            supportingText = state.dateError,
+                            onClick = { activePicker = TransactionFormPicker.DATE }
+                        )
 
                         OutlinedTextField(
                             value = state.note,
@@ -260,35 +235,36 @@ fun TransactionFormScreen(
         }
     }
 
-    if (showSourcePicker) {
-        SelectionDialog(
-            title = "Pilih Sumber Uang",
-            items = state.sources,
-            selectedItem = state.selectedSource,
-            itemLabel = { it.name },
-            itemSubtitle = { "Saldo: ${CurrencyFormatter.formatRupiah(it.currentBalance)}" },
-            onSelect = { viewModel.onSourceSelect(it) },
-            onDismiss = { showSourcePicker = false }
-        )
-    }
-
-    if (showCategoryPicker) {
-        SelectionDialog(
-            title = if (state.type == "INCOME") "Pilih Kategori Pemasukan" else "Pilih Kategori Pengeluaran",
-            items = state.filteredCategories,
-            selectedItem = state.selectedCategory,
-            itemLabel = { it.name },
-            onSelect = { viewModel.onCategorySelect(it) },
-            onDismiss = { showCategoryPicker = false }
-        )
-    }
-
-    if (showDatePicker) {
-        DatePickerModal(
-            initialIsoDate = state.trxDate,
-            onDateSelected = { viewModel.onDateChange(it) },
-            onDismiss = { showDatePicker = false }
-        )
+    when (activePicker) {
+        TransactionFormPicker.SOURCE -> {
+            SelectionDialog(
+                title = "Pilih Sumber Uang",
+                items = state.sources,
+                selectedItem = state.selectedSource,
+                itemLabel = { it.name },
+                itemSubtitle = { "Saldo: ${CurrencyFormatter.formatRupiah(it.currentBalance)}" },
+                onSelect = { viewModel.onSourceSelect(it) },
+                onDismiss = { activePicker = TransactionFormPicker.NONE }
+            )
+        }
+        TransactionFormPicker.CATEGORY -> {
+            SelectionDialog(
+                title = if (state.type == "INCOME") "Pilih Kategori Pemasukan" else "Pilih Kategori Pengeluaran",
+                items = state.filteredCategories,
+                selectedItem = state.selectedCategory,
+                itemLabel = { it.name },
+                onSelect = { viewModel.onCategorySelect(it) },
+                onDismiss = { activePicker = TransactionFormPicker.NONE }
+            )
+        }
+        TransactionFormPicker.DATE -> {
+            DatePickerModal(
+                initialIsoDate = state.trxDate,
+                onDateSelected = { viewModel.onDateChange(it) },
+                onDismiss = { activePicker = TransactionFormPicker.NONE }
+            )
+        }
+        TransactionFormPicker.NONE -> Unit
     }
 
     state.overdraftPrompt?.let { prompt ->

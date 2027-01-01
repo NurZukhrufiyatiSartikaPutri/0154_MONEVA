@@ -64,6 +64,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.moneva.core.util.CurrencyFormatter
 import com.example.moneva.core.util.DateFormatter
 import com.example.moneva.data.remote.dto.SavingsContributionDto
+import com.example.moneva.ui.components.ClickableDropdownField
 import com.example.moneva.ui.components.DatePickerModal
 import com.example.moneva.ui.components.EmptyStateView
 import com.example.moneva.ui.components.ErrorStateView
@@ -523,24 +524,15 @@ private fun ContributionFormDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    OutlinedTextField(
-                        value = "${DateFormatter.formatShortDate(dateIso)} ($dateIso)",
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text("Tanggal Setoran") },
-                        trailingIcon = { Icon(Icons.Outlined.CalendarToday, contentDescription = null) },
-                        isError = dateError != null,
-                        supportingText = dateError?.let { msg -> { Text(msg) } },
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .clickable { showDatePicker = true }
-                    )
-                }
+                ClickableDropdownField(
+                    value = "${DateFormatter.formatShortDate(dateIso)} ($dateIso)",
+                    label = "Tanggal Setoran",
+                    trailingIcon = { Icon(Icons.Outlined.CalendarToday, contentDescription = null) },
+                    isError = dateError != null,
+                    supportingText = dateError,
+                    shape = RoundedCornerShape(10.dp),
+                    onClick = { showDatePicker = true }
+                )
 
                 OutlinedTextField(
                     value = note,

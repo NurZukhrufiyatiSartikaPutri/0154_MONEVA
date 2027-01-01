@@ -77,6 +77,7 @@ import com.example.moneva.core.storage.ParsedCsvReport
 import com.example.moneva.core.storage.SavedReportFile
 import com.example.moneva.core.util.CurrencyFormatter
 import com.example.moneva.core.util.DateFormatter
+import com.example.moneva.ui.components.ClickableDropdownField
 import com.example.moneva.ui.components.DatePickerModal
 import com.example.moneva.ui.components.EmptyStateView
 import com.example.moneva.ui.components.ErrorStateView
@@ -187,38 +188,22 @@ fun ReportsScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(modifier = Modifier.weight(1f)) {
-                        OutlinedTextField(
-                            value = DateFormatter.formatShortDate(state.fromDate),
-                            onValueChange = {},
-                            readOnly = true,
-                            label = { Text("Dari") },
-                            trailingIcon = { Icon(Icons.Outlined.CalendarToday, contentDescription = null) },
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .clickable { showFromPicker = true }
-                        )
-                    }
-                    Box(modifier = Modifier.weight(1f)) {
-                        OutlinedTextField(
-                            value = DateFormatter.formatShortDate(state.toDate),
-                            onValueChange = {},
-                            readOnly = true,
-                            label = { Text("Sampai") },
-                            trailingIcon = { Icon(Icons.Outlined.CalendarToday, contentDescription = null) },
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .clickable { showToPicker = true }
-                        )
-                    }
+                    ClickableDropdownField(
+                        value = DateFormatter.formatShortDate(state.fromDate),
+                        label = "Dari",
+                        trailingIcon = { Icon(Icons.Outlined.CalendarToday, contentDescription = null) },
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f),
+                        onClick = { showFromPicker = true }
+                    )
+                    ClickableDropdownField(
+                        value = DateFormatter.formatShortDate(state.toDate),
+                        label = "Sampai",
+                        trailingIcon = { Icon(Icons.Outlined.CalendarToday, contentDescription = null) },
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.weight(1f),
+                        onClick = { showToPicker = true }
+                    )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("day" to "Harian", "week" to "Mingguan", "month" to "Bulanan").forEach { (code, label) ->

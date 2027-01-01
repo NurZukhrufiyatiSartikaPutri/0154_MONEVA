@@ -1,7 +1,6 @@
 package com.example.moneva.ui.transfers
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.moneva.core.util.CurrencyFormatter
 import com.example.moneva.core.util.DateFormatter
+import com.example.moneva.ui.components.ClickableDropdownField
 import com.example.moneva.ui.components.DatePickerModal
 import com.example.moneva.ui.components.ErrorStateView
 import com.example.moneva.ui.components.LoadingView
@@ -124,49 +124,29 @@ fun TransferFormScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            OutlinedTextField(
-                                value = state.fromSource?.let {
-                                    "${it.name} (${CurrencyFormatter.formatRupiah(it.currentBalance)})"
-                                }.orEmpty(),
-                                onValueChange = {},
-                                readOnly = true,
-                                label = { Text("Sumber Asal") },
-                                placeholder = { Text("Pilih sumber asal") },
-                                trailingIcon = { Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null) },
-                                isError = state.fromSourceError != null,
-                                supportingText = state.fromSourceError?.let { msg -> { Text(msg) } },
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .clickable { showFromPicker = true }
-                            )
-                        }
+                        ClickableDropdownField(
+                            value = state.fromSource?.let {
+                                "${it.name} (${CurrencyFormatter.formatRupiah(it.currentBalance)})"
+                            }.orEmpty(),
+                            label = "Sumber Asal",
+                            placeholder = "Pilih sumber asal",
+                            trailingIcon = { Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null) },
+                            isError = state.fromSourceError != null,
+                            supportingText = state.fromSourceError,
+                            onClick = { showFromPicker = true }
+                        )
 
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            OutlinedTextField(
-                                value = state.toSource?.let {
-                                    "${it.name} (${CurrencyFormatter.formatRupiah(it.currentBalance)})"
-                                }.orEmpty(),
-                                onValueChange = {},
-                                readOnly = true,
-                                label = { Text("Sumber Tujuan") },
-                                placeholder = { Text("Pilih sumber tujuan") },
-                                trailingIcon = { Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null) },
-                                isError = state.toSourceError != null,
-                                supportingText = state.toSourceError?.let { msg -> { Text(msg) } },
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .clickable { showToPicker = true }
-                            )
-                        }
+                        ClickableDropdownField(
+                            value = state.toSource?.let {
+                                "${it.name} (${CurrencyFormatter.formatRupiah(it.currentBalance)})"
+                            }.orEmpty(),
+                            label = "Sumber Tujuan",
+                            placeholder = "Pilih sumber tujuan",
+                            trailingIcon = { Icon(Icons.Outlined.KeyboardArrowDown, contentDescription = null) },
+                            isError = state.toSourceError != null,
+                            supportingText = state.toSourceError,
+                            onClick = { showToPicker = true }
+                        )
 
                         OutlinedTextField(
                             value = state.amountText,
@@ -196,24 +176,14 @@ fun TransferFormScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        Box(modifier = Modifier.fillMaxWidth()) {
-                            OutlinedTextField(
-                                value = "${DateFormatter.formatShortDate(state.transferDate)} (${state.transferDate})",
-                                onValueChange = {},
-                                readOnly = true,
-                                label = { Text("Tanggal Transfer") },
-                                trailingIcon = { Icon(Icons.Outlined.CalendarToday, contentDescription = null) },
-                                isError = state.dateError != null,
-                                supportingText = state.dateError?.let { msg -> { Text(msg) } },
-                                shape = RoundedCornerShape(12.dp),
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .clickable { showDatePicker = true }
-                            )
-                        }
+                        ClickableDropdownField(
+                            value = "${DateFormatter.formatShortDate(state.transferDate)} (${state.transferDate})",
+                            label = "Tanggal Transfer",
+                            trailingIcon = { Icon(Icons.Outlined.CalendarToday, contentDescription = null) },
+                            isError = state.dateError != null,
+                            supportingText = state.dateError,
+                            onClick = { showDatePicker = true }
+                        )
 
                         OutlinedTextField(
                             value = state.note,

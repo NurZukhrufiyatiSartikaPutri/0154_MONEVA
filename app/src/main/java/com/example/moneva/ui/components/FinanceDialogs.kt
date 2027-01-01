@@ -2,6 +2,7 @@ package com.example.moneva.ui.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,6 +28,8 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -34,6 +37,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.moneva.core.util.CurrencyFormatter
@@ -331,5 +336,62 @@ fun DatePickerModal(
         }
     ) {
         DatePicker(state = state)
+    }
+}
+
+/**
+ * Kolom dropdown / pemilih tanggal yang 100% responsif pada klik pertama.
+ * Memakai enabled = false pada OutlinedTextField agar tidak berebut fokus/sentuhan dengan field input lain.
+ */
+@Composable
+fun ClickableDropdownField(
+    value: String,
+    label: String,
+    placeholder: String? = null,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    isError: Boolean = false,
+    supportingText: String? = null,
+    shape: RoundedCornerShape = RoundedCornerShape(12.dp),
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val borderColor = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline
+    val labelColor = if (isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .clickable {
+                keyboardController?.hide()
+                focusManager.clearFocus()
+                onClick()
+            }
+    ) {
+        OutlinedTextField(
+            value = value,
+            onValueChange = {},
+            readOnly = true,
+            enabled = false,
+            singleLine = true,
+            label = { Text(label) },
+            placeholder = placeholder?.let { p -> { Text(p) } },
+            trailingIcon = trailingIcon,
+            isError = isError,
+            supportingText = supportingText?.let { msg -> { Text(msg) } },
+            shape = shape,
+            colors = OutlinedTextFieldDefaults.colors(
+                disabledTextColor = MaterialTheme.colorScheme.onSurface,
+                disabledBorderColor = borderColor,
+                disabledLeadingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledLabelColor = labelColor,
+                disabledPlaceholderColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                disabledSupportingTextColor = labelColor
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
